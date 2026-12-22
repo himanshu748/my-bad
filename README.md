@@ -80,6 +80,7 @@ The **Deploy** workflow does all of it from the repository's own secrets (Settin
 | `SENTRY_DSN` | A Sentry project for the browser |
 | `DEMO_SENTRY_CLIENT_SECRET` | An internal integration in Sentry, with an alert rule that notifies it. The deploy prints its webhook address |
 | `DEMO_ENTIRE_SECRET` | Optional. A public repository with Entire on needs none |
+| `READ_ONLY_GITHUB_TOKEN` | Optional. A fine-grained GitHub token that can read public repositories and nothing else. Without it GitHub allows 60 reads an hour, shared with others on the same address |
 | `HEDRA_API_KEY` | Optional, and Hedra charges for it |
 
 The encryption key for people's secrets is made on the first deploy and never leaves Convex.

@@ -51,6 +51,8 @@ try {
 
   await p.goto(`${base}/setup`);
   await p.getByRole("button", { name: "Sign out" }).click();
+  // Setup sends a signed-out person to the sign-in page by itself.
+  await p.getByLabel("Username").waitFor();
   await p.goto(`${base}/signin`);
   await signIn();
   await p.getByRole("button", { name: "Sign in", exact: true }).click();
