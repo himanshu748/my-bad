@@ -4,6 +4,8 @@ Your AI broke it. Now it says sorry.
 
 When code an AI wrote crashes in production, My Bad finds the session where it was written and texts you an apology that quotes the AI's own words. You can turn it down, ask questions or accept it. It isn't forgiven until the fix is out and Sentry has stayed quiet.
 
+**Live:** https://fearless-vole-729.convex.site
+
 ![My Bad](public/og.png)
 
 ## What happens
@@ -71,7 +73,7 @@ The **Deploy** workflow does all of it from the repository's own secrets (Settin
 
 | Secret | Where it comes from |
 | --- | --- |
-| `CONVEX_DEPLOY_KEY` | Convex dashboard, project settings, production deploy key |
+| `CONVEX_DEPLOY_KEY` | Convex dashboard, production deployment settings, deploy key. It needs `deployment:deploy`, `env:view`, `env:write`, `data:view`, `functions:runInternalQueries` and `functions:runInternalMutations` |
 | `PHOTON_PROJECT_ID`, `PHOTON_API_KEY`, `PHOTON_WEBHOOK_SECRET` | A Photon project with a Telegram bot and a webhook for `message.received`, API version `2026-07-01`, to `<site>/photon/webhook` |
 | `TELEGRAM_BOT` | The bot's username, without the @ |
 | `GEMINI_API_KEY` | Google AI Studio |

@@ -3,10 +3,10 @@
 - **Project:** My Bad
 - **Event:** Build Break
 - **What it does:** When code an AI wrote crashes in production, it finds the session that wrote it and texts you an apology that quotes it. You forgive it once the fix is out and the crash stays gone.
-- **Live app:** not deployed
+- **Live app:** https://fearless-vole-729.convex.site
 - **Repo:** https://github.com/himanshu748/my-bad
 - **Frontend:** React 19, Vite, Tailwind CSS 4, WebGL
-- **Convex deployment:** not deployed
+- **Convex deployment:** https://fearless-vole-729.convex.cloud (production)
 - **Components:** @convex-dev/auth (core, password, username), @photon-ai/convex, @convex-dev/rate-limiter, @convex-dev/workpool, @convex-dev/static-hosting
 - **Partner stack:** convex, photon, entire, sentry, hedra (optional, off by default)
 - **Convex features:** queries, mutations, actions, Node actions, HTTP actions, scheduler, cron jobs, file storage, realtime subscriptions, components
@@ -53,3 +53,9 @@
 - CI now sends a signed crash to that backend and gets back an apology that names the real commit and the real AI session behind the line.
 - The repository uses SHA-256 commit ids. The app only knew 40-character ones in a Sentry release, so it learned both.
 - 112 tests pass. Telegram, Sentry's own webhook, Entire's REST API and Gemini are still to be tested live.
+
+### 2026-12-23 - `41494d5`
+
+- Deployed to production from GitHub Actions. The first try stopped before it changed anything: the deploy key couldn't read settings. The README now lists what the key must be allowed to do.
+- Opened the live site as a visitor: the front page on desktop and at phone width, the demo, sign-up and the not-found page all load. The demo shop stays closed until its recorded session and Sentry webhook exist.
+- Telegram, Sentry's own webhook, Entire's REST API and Gemini are still to be tested live.
