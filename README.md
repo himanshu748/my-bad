@@ -52,7 +52,9 @@ Convex runs the database, functions, queue, cron jobs, file storage, sign-in and
 | 16 screens at 1440, 390 and 320 px | `npm run test:screens` with sample data: axe accessibility rules, tap sizes, sideways scroll and seven click-throughs |
 | Front page speed | Built site on a simulated slow phone (4x slower CPU, 1.6 Mbps): largest paint 1.8 s, no layout shift |
 | A real Convex backend, a signed webhook and a real Entire session | Passes in CI's `backend` job on every push, on a throwaway local Convex backend. The crash is made up and the wording is the plain fallback, not Gemini's |
-| Telegram through Photon, Sentry's own webhook, Entire's REST API, Gemini, Hedra | Not tested live yet |
+| Signing up, adding a repository, a practice apology, signing out and in, deleting the account | A real browser on the same throwaway backend, `scripts/journey.mjs` |
+| The live site writing an apology with Gemini | `scripts/livecheck.mjs` after every deploy, on a real public Entire session. It removes its own record |
+| Telegram through Photon, Sentry's own webhook, Entire's REST API, Hedra | Not tested live yet |
 
 ## Run it
 

@@ -59,3 +59,10 @@
 - Deployed to production from GitHub Actions. The first try stopped before it changed anything: the deploy key couldn't read settings. The README now lists what the key must be allowed to do.
 - Opened the live site as a visitor: the front page on desktop and at phone width, the demo, sign-up and the not-found page all load. The demo shop stays closed until its recorded session and Sentry webhook exist.
 - Telegram, Sentry's own webhook, Entire's REST API and Gemini are still to be tested live.
+
+### 2026-12-23 - `ae29337`
+
+- Telegram is switched on. No real chat has used it yet.
+- Every deploy now ends with one real apology on the live backend, from a public Entire session, and then removes it. The first one took 32 seconds: Gemini wrote it, both quotes were found in the session and the commit that added the line was named.
+- CI walks a new person through a real browser: sign up, add a repository, get a practice apology, accept it, sign out and in, delete the account.
+- Still to be tested live: a Telegram chat, Sentry's own webhook and Entire's REST API.
