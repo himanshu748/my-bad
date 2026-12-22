@@ -47,17 +47,32 @@ export const result = internalQuery({
   },
 });
 
+/** Says whether it removed the check's own record. */
 export const finish = internalMutation({
   args: { incidentId: v.id("incidents") },
-  returns: v.null(),
+  returns: v.boolean(),
   handler: async (ctx, { incidentId }) => {
     const incident = await ctx.db.get(incidentId);
     const app = incident && (await ctx.db.get(incident.appId));
     // Never touches an app a person made.
-    if (!incident || !app || app.repo !== REPO || incident.errorType !== "LiveCheck") return null;
+    if (!incident || !app || app.repo !== REPO || incident.errorType !== "LiveCheck") return false;
     await removeIncident(ctx, incidentId);
     await ctx.db.delete(app._id);
     await ctx.db.delete(app.ownerId);
-    return null;
+    return true;
+  },
+});
+
+/** Counts what a check left behind. Zero means every trace is gone. */
+export const leftovers = internalQuery({
+  args: { incidentId: v.id("incidents") },
+  returns: v.number(),
+  handler: async (ctx, { incidentId }) => {
+    const rows = await Promise.all([
+      ctx.db.query("apologies").withIndex("by_incident", (q) => q.eq("incidentId", incidentId)).collect(),
+      ctx.db.query("evidence").withIndex("by_incident", (q) => q.eq("incidentId", incidentId)).collect(),
+      ctx.db.query("events").withIndex("by_incident", (q) => q.eq("incidentId", incidentId)).collect(),
+    ]);
+    return rows.flat().length + ((await ctx.db.get(incidentId)) ? 1 : 0);
   },
 });

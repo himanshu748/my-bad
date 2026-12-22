@@ -21,13 +21,19 @@ try {
     a = run("livecheck:result", { incidentId });
   }
 } finally {
-  run("livecheck:finish", { incidentId });
+  const removed = run("livecheck:finish", { incidentId });
+  const left = run("livecheck:leftovers", { incidentId });
+  if (removed === true && left === 0) console.log("ok   the check removed its own record, and nothing of it is left");
+  else {
+    console.log(`FAIL the check's record may still be there: removed ${removed}, ${left} rows left for ${incidentId}`);
+    process.exitCode = 1;
+  }
 }
 if (!a) {
   console.log("FAIL no apology was written in 150 seconds");
   process.exit(1);
 }
-console.log(`ok   an apology was written in ${Math.round((Date.now() - began) / 1000)} s and removed again`);
+console.log(`ok   an apology was written in ${Math.round((Date.now() - began) / 1000)} s`);
 if (a.basis === "session") console.log(`ok   it found the ${a.agent} session behind ${a.commit.slice(0, 7)}${a.addedTheLine ? ", the commit that added the line" : ""}`);
 else warn(`No AI session was found: ${a.note}`);
 if (a.writer === "template" && process.env.NO_MODEL) console.log("     No model here, so these are the plain words");
