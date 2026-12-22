@@ -82,17 +82,20 @@ export default function Preview() {
 /** The game with made-up votes, so every state can be looked at. Never built into the site. */
 function GamePreview({ kind }: { kind: string }) {
   const { search } = useLocation();
-  const card = MISTAKES.find((m) => m.id === new URLSearchParams(search).get("id")) ?? MISTAKES[1]!;
+  const card = MISTAKES.find((m) => m.id === new URLSearchParams(search).get("id")) ?? MISTAKES[kind.startsWith("first") ? 0 : 1]!;
   const tallies = Object.fromEntries(MISTAKES.map((m, i) => [m.id, { forgave: 40 + i * 7, refused: 90 - i * 3 }]));
   const mine = Object.fromEntries(MISTAKES.slice(0, kind === "all" ? 7 : 27).map((m, i) => [m.id, i % 3 !== 0]));
-  const verdict = kind === "yes" ? true : kind === "no" ? false : undefined;
+  // The very first screen, before and after the first tap anyone ever makes.
+  const opening = kind === "first" || kind === "firsttap";
+  const verdict = kind === "yes" || kind === "firsttap" ? true : kind === "no" ? false : undefined;
   return (
     <ToastHost>
-      <Nav><span className="tab px-1 text-soft">2 of 27</span><a href="/all" className="rounded-[7px] px-3 py-2.5">See all</a></Nav>
+      <Nav><span className="tab px-1 text-soft">{opening ? 1 : 2} of 27</span><a href="/all" className="rounded-[7px] px-3 py-2.5">See all</a></Nav>
       <main id="main" className="mx-auto max-w-[84rem] px-5 pb-2 md:px-8 lg:pt-4">
+        {kind === "first" && <p className="mb-3 max-w-[60ch] text-[1.08rem] leading-snug lg:mb-5 lg:text-[1.25rem]"><strong>Real mistakes made by AI.</strong> Read one, then decide if you'd forgive it.</p>}
         {kind === "all" ? <AllView ready cards={MISTAKES} mine={mine} tallies={tallies} />
           : kind === "end" ? <FinishView cards={MISTAKES} mine={mine} tallies={tallies} telegram="https://t.me/ExampleBot" onAgain={() => {}} />
-            : <CardView card={card} proof={{ id: card.id, checkedAt: now, agent: "Claude Code", model: "example-model", said: card.said.map(() => "2026-03-30T10:17:14Z") }} verdict={verdict} tally={verdict === undefined ? null : tallies[card.id]!} first={false} last={false} onJudge={async () => "ok" as const} onNext={() => {}} />}
+            : <CardView card={card} proof={{ id: card.id, checkedAt: now, agent: "Claude Code", model: "example-model", said: card.said.map(() => "2026-03-30T10:17:14Z") }} verdict={verdict} tally={verdict === undefined ? null : opening ? { forgave: 1, refused: 0 } : tallies[card.id]!} first={kind === "first"} last={false} onJudge={async () => "ok" as const} onNext={() => {}} />}
       </main>
       <About telegram="https://t.me/ExampleBot" />
     </ToastHost>
