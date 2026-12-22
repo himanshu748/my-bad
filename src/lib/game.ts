@@ -87,12 +87,22 @@ export function useGame(currentId: string | null) {
     } catch { undo(); return "failed"; }
   }, [voterId]);
 
+  const forget = useCallback(async (): Promise<boolean> => {
+    try {
+      if (convexUrl) await (await connect()).mutation(api.game.forget, { voterId });
+      pending.current = {};
+      writeLocal({});
+      setMine({});
+      return true;
+    } catch { return false; }
+  }, [voterId]);
+
   const deck: Mistake[] = useMemo(() => {
     const good = new Set(proofs?.map((p) => p.id));
     return MISTAKES.filter((m) => m.source.kind === "news" || good.has(m.id));
   }, [proofs]);
 
-  return { voterId, deck, ready: proofs !== null || !convexUrl, mine, proofs: useMemo(() => new Map(proofs?.map((p) => [p.id, p])), [proofs]), bot, tally: live?.id === currentId ? live.tally : null, judge };
+  return { voterId, deck, ready: proofs !== null || !convexUrl, mine, proofs: useMemo(() => new Map(proofs?.map((p) => [p.id, p])), [proofs]), bot, tally: live?.id === currentId ? live.tally : null, judge, forget };
 }
 
 /** The counts for everything this person has judged, kept up to date. */

@@ -78,6 +78,22 @@ export const judge = mutation({
   },
 });
 
+/** Takes back everything one person said. The counts go down with it. */
+export const forget = mutation({
+  args: { voterId: v.string() },
+  returns: v.number(),
+  handler: async (ctx, { voterId }) => {
+    if (!VOTER.test(voterId)) return 0;
+    const mine = await ctx.db.query("verdicts").withIndex("by_voter", (q) => q.eq("voterId", voterId)).take(200);
+    for (const m of mine) {
+      const t = await tallyDoc(ctx, m.mistakeId);
+      if (t) await ctx.db.patch(t._id, m.forgive ? { forgave: Math.max(0, t.forgave - 1) } : { refused: Math.max(0, t.refused - 1) });
+      await ctx.db.delete(m._id);
+    }
+    return mine.length;
+  },
+});
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** GET /s/<id>: what a link preview sees. People are sent on to the card. */

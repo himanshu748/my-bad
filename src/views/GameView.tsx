@@ -4,7 +4,7 @@ import type { Tally } from "../../convex/game";
 import { recordingUrl, type Mistake } from "../../shared/mistakes";
 import { Cake } from "../cake/Cake";
 import type { Proof, Verdicts } from "../lib/game";
-import { useCopy, useToast, Working } from "./bits";
+import { Sure, useCopy, useToast, Working } from "./bits";
 
 const moment = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString("en", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 const onDay = (at: number) => new Date(at).toLocaleDateString("en", { month: "long", day: "numeric" });
@@ -183,8 +183,9 @@ export function About({ telegram }: { telegram: string | null }) {
 }
 
 /** Everything on one page, for people who'd rather browse. */
-export function AllView({ cards, ready, mine, tallies }: { cards: Mistake[]; ready: boolean; mine: Verdicts; tallies: Record<string, Tally> | null }) {
+export function AllView({ cards, ready, mine, tallies, onForget }: { onForget: () => Promise<boolean>; cards: Mistake[]; ready: boolean; mine: Verdicts; tallies: Record<string, Tally> | null }) {
   const [show, setShow] = useState<"all" | "news" | "recording">("all");
+  const toast = useToast();
   const rows = cards.filter((c) => show === "all" || c.source.kind === show);
   return (
     <>
@@ -210,6 +211,9 @@ export function AllView({ cards, ready, mine, tallies }: { cards: Mistake[]; rea
           );
         })}
       </ul>
+      {ready && Object.keys(mine).length > 0 && (
+        <div className="mt-8"><Sure ask="Take back every vote you've cast?" yes="Take them back" no="Keep them" onYes={async () => { toast((await onForget()) ? "Done. Your votes no longer count" : "That didn't go through. Try again"); }}>Take back my votes</Sure></div>
+      )}
     </>
   );
 }

@@ -67,11 +67,12 @@
 - CI walks a new person through a real browser: sign up, add a repository, get a practice apology, accept it, sign out and in, delete the account.
 - Still to be tested live: a Telegram chat, Sentry's own webhook and Entire's REST API.
 
-### 2026-12-23 - `forgive-or-not` branch
+### 2026-12-23 - the game
 
 - Looked at the live site as a stranger. You needed your own app, a Sentry account and a recorded session before anything happened. Nobody would get that far, so the front page is now a game that takes one tap.
 - Searched about 3,600 public Entire recordings for moments when an AI admits a mistake. Kept 14 that make sense to someone who doesn't code, and added 13 from the news with a link to each source.
 - The server opens each recording and looks for the quotes before a card is shown. A check on every push does the same against the real store.
 - Votes are live Convex counts that start at zero. You only see them after you've answered.
 - The Telegram bot plays too: say hello and it sends a mistake. It stops by itself after three days without an answer.
+- Anyone can take their votes back, and the counts go down with them.
 - The old version moved to `/makers`.

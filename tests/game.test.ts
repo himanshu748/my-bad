@@ -91,6 +91,17 @@ describe("votes", () => {
     expect(await t.query(api.game.tallies, { voterId: ANA })).toEqual({ "glue-pizza": { forgave: 1, refused: 0 } });
   });
 
+  it("takes back one person's votes and nobody else's", async () => {
+    await judge(ANA, true);
+    await judge(ANA, false, "air-canada");
+    await judge(BEN, true);
+    expect(await t.mutation(api.game.forget, { voterId: ANA })).toBe(2);
+    expect(await t.mutation(api.game.forget, { voterId: ANA })).toBe(0);
+    expect((await t.query(api.game.state, { voterId: ANA })).mine).toEqual([]);
+    expect(await t.query(api.game.tallies, { voterId: BEN })).toEqual({ "glue-pizza": { forgave: 1, refused: 0 } });
+    expect(await judge(ANA, false, "air-canada")).toEqual({ ok: true, forgave: 0, refused: 1 });
+  });
+
   it("refuses made-up cards and ids, and slows down a hurry", async () => {
     expect(await judge(ANA, true, "no-such-card")).toEqual({ ok: false, why: "unknown" });
     expect(await judge("short", true)).toEqual({ ok: false, why: "unknown" });

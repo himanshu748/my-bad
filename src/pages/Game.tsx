@@ -72,14 +72,14 @@ function End(p: { deck: ReturnType<typeof useGame>["deck"]; mine: ReturnType<typ
 }
 
 export function All() {
-  const { deck, mine, voterId, bot, ready } = useGame(null);
+  const { deck, mine, voterId, bot, ready, forget } = useGame(null);
   const tallies = useTallies(voterId);
   const cards = useMemo(() => deck, [deck]);
   useTitle("All the mistakes | My Bad");
   return (
     <ToastHost>
       <Nav><Link to="/" className="btn btn-ink">Play</Link></Nav>
-      <main id="main" tabIndex={-1} className="mx-auto max-w-[84rem] px-5 pt-4 outline-none md:px-8"><AllView cards={cards} ready={ready} mine={mine} tallies={tallies} /></main>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-[84rem] px-5 pt-4 outline-none md:px-8"><AllView onForget={forget} cards={cards} ready={ready} mine={mine} tallies={tallies} /></main>
       <About telegram={telegramLink(bot, voterId)} />
     </ToastHost>
   );

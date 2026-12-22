@@ -61,6 +61,13 @@ try {
   await ben.locator("main li").nth(26).waitFor();
   assert.equal(await ben.locator("main li").count(), 27);
   done("a shared link and the full list work");
+  await ben.getByRole("button", { name: "Take back my votes" }).click();
+  await ben.getByRole("button", { name: "Take them back" }).click();
+  await ben.getByText("Your votes no longer count").waitFor();
+  assert.equal(await ben.getByText("You didn't forgive it").count(), 0);
+  await ana.goto(`${base}/m/glue-pizza`);
+  await ana.getByText("You're the first to judge this one").waitFor();
+  done("taking votes back lowers the count for everyone");
   assert.deepEqual(crashes, [], "the pages threw no errors");
 } catch (e) {
   for (const p of [ana, ben]) console.log(`FAIL at ${p.url()}\n${(await p.locator("body").innerText()).slice(0, 900)}\n`);
