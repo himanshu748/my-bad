@@ -76,3 +76,10 @@
 - The Telegram bot plays too: say hello and it sends a mistake. It stops by itself after three days without an answer.
 - Anyone can take their votes back, and the counts go down with them.
 - The old version moved to `/makers`.
+
+### 2026-12-23 - `ab918a2`
+
+- The game is live. The deploy ended by checking the live backend: 14 of 14 recordings hold the quotes on the cards, and Gemini wrote one real apology that was then removed.
+- Played it as a visitor at phone width: one tap votes, the count shows, a news source and a recording open, and shared links land on the right mistake.
+- Took the test votes back afterwards and checked that the count had returned to zero, so every vote on the site is a visitor's.
+- Still to be tested live: a Telegram chat, Sentry's own webhook and Entire's REST API.
