@@ -14,6 +14,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p convex/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:screens": "node scripts/a11y.mjs && node scripts/flows.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "deploy": "VITE_RELEASE=$(git rev-parse HEAD) static-hosting deploy"
   },
@@ -42,6 +43,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "convex-test": "^0.0.76",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",

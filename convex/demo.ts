@@ -1,11 +1,13 @@
-import { ConvexError, v } from "convex/values";
-import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
+import { ConvexError, type Infer, v } from "convex/values";
+import { internal } from "./_generated/api";
+import { action, internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { randomToken, seal } from "./lib/crypto";
 import { parseSecret } from "./lib/entire";
 import { siteUrl } from "./lib/words";
 import { limits } from "./limits";
 import { normalizeRepo } from "./apps";
-import { answerKind, applyAnswer, detail } from "./incidents";
+import { answerKind, applyAnswer, askAbout, cleanQuestion, detail } from "./incidents";
+import { receipt } from "./schema";
 
 /**
  * The public demo is one real app with a real bug. A visitor's browser runs
@@ -49,6 +51,27 @@ export const watch = query({
     const incident = await latest(ctx, visitorId);
     const linked = (await ctx.db.query("chats").withIndex("by_visitor", (q) => q.eq("visitorId", visitorId)).first()) !== null;
     return { linked, ...(incident ? { crash: await detail(ctx, incident) } : {}) };
+  },
+});
+
+/** The visitor's own crash, or nothing. */
+export const mayAsk = internalMutation({
+  args: { visitorId: visitor },
+  returns: v.id("incidents"),
+  handler: async (ctx, { visitorId }) => {
+    const incident = okVisitor(visitorId) ? await latest(ctx, visitorId) : null;
+    if (!incident) throw new ConvexError({ code: "NOT_FOUND", message: "Break it first." });
+    if (!(await limits.limit(ctx, "question", { key: visitorId })).ok) throw new ConvexError({ code: "RATE_LIMITED", message: "That's a lot of questions for one hour. Try again in a few minutes." });
+    return incident._id;
+  },
+});
+
+export const ask = action({
+  args: { visitorId: visitor, question: v.string() },
+  returns: v.object({ text: v.string(), receipt: v.optional(receipt) }),
+  handler: async (ctx, { visitorId, question }): Promise<{ text: string; receipt?: Infer<typeof receipt> }> => {
+    const text = cleanQuestion(question);
+    return await askAbout(ctx, await ctx.runMutation(internal.demo.mayAsk, { visitorId }), text);
   },
 });
 

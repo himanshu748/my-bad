@@ -13,6 +13,7 @@ export const quoteLine = (r: Receipt, agent?: string) =>
 
 export function apologyText(incident: Doc<"incidents">, apology: Doc<"apologies">, appName: string): string {
   const first = apology.receipts.find((r) => r.role === "agent") ?? apology.receipts[0];
+  if (incident.practice) return [`Practice run for ${appName}. Nothing is broken.`, apology.body.replace(/^this is (?:just )?a practice run[^.]*\.\s*/i, ""), first ? quoteLine(first, apology.session?.agent) : "", "Reply accept, not good enough or why, or ask me something. That's how a real one works."].filter(Boolean).join("\n\n");
   const head = incident.relapses > 0 && apology.round > 1
     ? `${appName} broke again: ${where(incident)}.`
     : `${appName} just broke: ${where(incident)}.`;

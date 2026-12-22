@@ -64,8 +64,13 @@ export async function happen(
   if (what === "crashed_again" && incident.status === "probation" && now < (incident.probationStartedAt ?? 0) + graceFor(await ctx.db.get(incident.appId))) {
     return null;
   }
-  const step = advance(incident.status, what);
+  let step = advance(incident.status, what);
   if (!step) return null;
+  if (incident.practice) {
+    // There is no fix to wait for, so accepting a rehearsal ends it.
+    if (["fixed", "fix_linked", "crashed_again"].includes(what)) return null;
+    if (what === "accepted") step = { to: "forgiven", effects: [] };
+  }
 
   const patch: Partial<Doc<"incidents">> = { status: step.to };
   if (what === "mute") patch.statusBeforeMute = incident.status;

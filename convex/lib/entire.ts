@@ -88,6 +88,8 @@ export class EntireClient implements Provenance {
     return (await res.json()) as Json;
   }
 
+  async defaultBranch(): Promise<string | null> { return null; }
+
   async commits(path: string, ref: string): Promise<Commit[]> {
     const q = new URLSearchParams({ ref, path, parseTrailers: "true", pageSize: "30" });
     const body = await this.json((id) => `/git/repos/${id}/commits?${q}`, "commits");

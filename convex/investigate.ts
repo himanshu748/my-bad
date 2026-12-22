@@ -62,6 +62,7 @@ export const run = internalAction({
       crash: incident,
       round,
       relapse: incident.relapses > 0,
+      ...(incident.practice ? { practice: true } : {}),
       ...(incident.complaint ? { complaint: incident.complaint } : {}),
       ...(previous ? { previous: previous.body } : {}),
       evidence,
@@ -169,7 +170,7 @@ export const finished = internalMutation({
       ...context,
       evidence: [],
       apology: {
-        ...plainApology({ crash: incident, round: context.round, relapse: incident.relapses > 0, evidence: [], addedTheLine: false }),
+        ...plainApology({ crash: incident, round: context.round, relapse: incident.relapses > 0, evidence: [], addedTheLine: false, ...(incident.practice ? { practice: true } : {}) }),
         note: "I tried five times and couldn't reach your code history. Reply not good enough and I'll look again.",
       },
     });

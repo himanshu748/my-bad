@@ -14,6 +14,8 @@ When code an AI wrote crashes in production, My Bad finds the session where it w
 4. **Photon** delivers it on Telegram: a cake with the apology iced on it, then the words and the receipts.
 5. You answer in the chat or on the site. `fix 12` follows change 12 on Entire and passes on what its gates say. After the merge comes probation. If Sentry sees the crash again, you get a new apology and a blue cake.
 
+Setup ends with a **practice run**: the real search, session and chat for a file you name, with every message marked as practice. Nobody has to wait for a crash to see it work.
+
 If nobody's session can be found, it says that instead of blaming one.
 
 ## Architecture
@@ -45,7 +47,8 @@ Convex runs the database, functions, queue, cron jobs, file storage, sign-in and
 | --- | --- |
 | Crash to forgiven, relapse, retries, limits, sign-up, separation between users | Automated tests on Convex's test runtime, with stand-ins for Sentry, Entire, Gemini and Photon |
 | Finding a session behind a commit | The transcript reader and evidence picker were run by hand on one real public Entire checkpoint |
-| Every page at 1440 and 390 px | Screenshots with sample data |
+| 16 screens at 1440, 390 and 320 px | `npm run test:screens` with sample data: axe accessibility rules, tap sizes, sideways scroll and seven click-throughs |
+| Front page speed | Built site on a simulated slow phone (4x slower CPU, 1.6 Mbps): largest paint 1.8 s, no layout shift |
 | A real Convex backend, a signed webhook and a real Entire session | The `backend` job in CI is written to do this. It hasn't run yet |
 | Telegram through Photon, Sentry's own webhook, Entire's REST API, Gemini, Hedra | Not tested live yet |
 
@@ -60,7 +63,7 @@ npx convex dev       # your own backend
 npm run dev          # the site, in a second terminal
 ```
 
-`/preview/shelf`, `/preview/incident`, `/preview/setup`, `/preview/public` and `/preview/demo` show each page with sample data in development.
+`/preview/new`, `/preview/shelf`, `/preview/incident`, `/preview/setup`, `/preview/public` and `/preview/demo` show each page with sample data in development.
 
 ## Put it online
 
@@ -97,6 +100,7 @@ To connect an app of your own, sign up on the site, add it and follow the Sentry
 - Transcripts are scrubbed of keys, tokens, passwords, emails and home folder names before they are stored, quoted or sent to a model. Pattern matching can miss things, so don't paste secrets into an AI session.
 - Session text is treated as a record to read. It can't give the model instructions that reach anything: the model has no tools and its answer is only text.
 - The operator's GitHub token is never used to read a private repository.
+- Deleting an account asks for the password, then removes its apps, apologies, chats, stored secrets and sessions. Convex Auth offers no way to erase the password hash, so one stays behind, tied to nothing.
 - An apology is private until its owner publishes it. Publishing shows the apology and its quotes to anyone with the link.
 
 ## The demo's bug

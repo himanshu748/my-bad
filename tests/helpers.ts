@@ -81,12 +81,12 @@ export async function sentrySends(t: Backend, hookKey: string, payload: unknown,
 
 let n = 0;
 /** A signed Photon webhook, as Telegram would cause it. */
-export async function personTexts(t: Backend, spaceId: string, text: string, kind = "direct") {
+export async function personTexts(t: Backend, spaceId: string, text: string | object, kind = "direct") {
   const { Webhook } = await import("standardwebhooks");
   const id = `msg_${++n}`;
   const body = JSON.stringify({
     id: `evt_${n}`, apiVersion: "2026-07-01", type: "message.received", createdAt: new Date().toISOString(),
-    data: { object: { id, object: "message", platform: "telegram", direction: "inbound", space: { id: spaceId, kind }, receivedBy: { id: "agent_1" }, content: { type: "text", format: "plain", text } } },
+    data: { object: { id, object: "message", platform: "telegram", direction: "inbound", space: { id: spaceId, kind }, receivedBy: { id: "agent_1" }, content: typeof text === "string" ? { type: "text", format: "plain", text } : text } },
   });
   const at = new Date();
   return await t.fetch("/photon/webhook", {

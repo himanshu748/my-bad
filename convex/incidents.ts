@@ -1,12 +1,16 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server";
+import { action, type ActionCtx, internalMutation, internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server";
+import { answerQuestion } from "./lib/apology";
 import { randomToken } from "./lib/crypto";
+import { modelReady } from "./lib/gemini";
 import { siteUrl } from "./lib/words";
 import { removeIncident } from "./maintenance";
+import { limits } from "./limits";
 import { happen, latestApology, listeners } from "./model";
 import { requireUser } from "./users";
+import { receipt } from "./schema";
 import type { Gel } from "../shared/cake/art";
 
 export const gelFor = (i: Pick<Doc<"incidents">, "relapses">): Gel => (i.relapses > 0 ? "blue" : "red");
@@ -27,7 +31,7 @@ function apologyView(a: Doc<"apologies">) {
 
 function incidentView(i: Doc<"incidents">) {
   return {
-    id: i._id, at: i._creationTime, title: i.title, errorType: i.errorType, errorValue: i.errorValue,
+    id: i._id, at: i._creationTime, practice: i.practice === true, title: i.title, errorType: i.errorType, errorValue: i.errorValue,
     file: i.file, line: i.line, fn: i.fn, codeLine: i.codeLine, environment: i.environment, issueUrl: i.issueUrl,
     status: i.status, crashes: i.crashes, lastSeenAt: i.lastSeenAt, relapses: i.relapses, gel: gelFor(i),
     probationStartedAt: i.probationStartedAt, probationEndsAt: i.probationEndsAt, forgivenAt: i.forgivenAt,
@@ -115,11 +119,49 @@ export const answer = mutation({
   },
 });
 
+const answered = v.object({ text: v.string(), receipt: v.optional(receipt) });
+type Answered = (typeof answered)["type"];
+
+/** The chat's questions, for people who are reading on the site. */
+export async function askAbout(ctx: ActionCtx, incidentId: Id<"incidents">, question: string): Promise<Answered> {
+  const input = await ctx.runQuery(internal.chat.context, { incidentId });
+  const result = input && (await answerQuestion({ question, ...input }));
+  return result ?? { text: "I can't tell from the session. The cause and the commit above are all I know." };
+}
+
+export const ask = action({
+  args: { incidentId: v.id("incidents"), question: v.string() },
+  returns: answered,
+  handler: async (ctx, { incidentId, question }): Promise<Answered> => {
+    const text = cleanQuestion(question);
+    await ctx.runMutation(internal.incidents.mayAsk, { incidentId });
+    return await askAbout(ctx, incidentId, text);
+  },
+});
+
+export function cleanQuestion(q: string): string {
+  const text = q.trim().slice(0, 500);
+  if (!text) throw new ConvexError({ code: "BAD_INPUT", message: "Type a question first." });
+  if (!modelReady()) throw new ConvexError({ code: "NOT_LIVE", message: "I can't answer questions right now. The cause and the commit are above." });
+  return text;
+}
+
+export const mayAsk = internalMutation({
+  args: { incidentId: v.id("incidents") },
+  returns: v.null(),
+  handler: async (ctx, { incidentId }) => {
+    const incident = await owned(ctx, incidentId);
+    if (!(await limits.limit(ctx, "question", { key: incident.ownerId })).ok) throw new ConvexError({ code: "RATE_LIMITED", message: "That's a lot of questions for one hour. Try again in a few minutes." });
+    return null;
+  },
+});
+
 export const publish = mutation({
   args: { incidentId: v.id("incidents"), on: v.boolean() },
   returns: v.union(v.null(), v.string()),
   handler: async (ctx, { incidentId, on }) => {
     const incident = await owned(ctx, incidentId);
+    if (on && incident.practice) throw new ConvexError({ code: "WRONG_STATE", message: "A practice run can't be published. Nothing really broke." });
     if (!on) {
       await ctx.db.patch(incidentId, { slug: undefined });
       return null;

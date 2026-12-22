@@ -11,6 +11,7 @@ export const limits = new RateLimiter(components.rateLimiter, {
   /** Per person. */
   linkCode: { kind: "token bucket", rate: 10, period: HOUR, capacity: 5 },
   createApp: { kind: "fixed window", rate: 20, period: DAY },
+  practice: { kind: "token bucket", rate: 10, period: HOUR, capacity: 5 },
   testSetup: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 5 },
   /** The public demo, per visitor and for everyone together. */
   demoBreak: { kind: "token bucket", rate: 4, period: HOUR, capacity: 2 },

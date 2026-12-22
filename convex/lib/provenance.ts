@@ -21,6 +21,8 @@ export interface SessionInfo {
 export interface Provenance {
   label: string;
   commits(path: string, ref: string): Promise<Commit[]>;
+  /** Null when the far end doesn't say. */
+  defaultBranch(): Promise<string | null>;
   /** The commit's patch for one file, or null when it can't be read. */
   patch(sha: string, path: string): Promise<string | null>;
   sessions(commit: Commit): Promise<{ info: SessionInfo; files: string[] }[]>;

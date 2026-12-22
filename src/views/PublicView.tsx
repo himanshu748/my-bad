@@ -2,14 +2,26 @@ import { useState } from "react";
 import { slicesEaten } from "../../convex/lib/states";
 import { Cake } from "../cake/Cake";
 import { ago, day } from "../lib/format";
-import { StatusTag, useNow } from "./bits";
+import { StatusTag, useCopy, useNow, useToast } from "./bits";
 import type { Wall } from "./types";
 
-export function PublicView({ data: d, onVote }: { data: Wall; onVote: (forgive: boolean) => void }) {
+export function PublicView({ data: d, onVote }: { data: Wall; onVote: (forgive: boolean) => Promise<unknown> | void }) {
   const now = useNow();
   const [mine, setMine] = useState<boolean | null>(d.myVote);
   const total = d.votesYes + d.votesNo;
-  const vote = (f: boolean) => { setMine(f); onVote(f); };
+  const toast = useToast();
+  const copy = useCopy();
+  // Shown at once, taken back if it didn't land.
+  const vote = async (f: boolean) => {
+    const old = mine;
+    setMine(f);
+    try { await onVote(f); } catch { setMine(old); toast("Your vote didn't go through. Try again"); }
+  };
+  const share = async () => {
+    const url = location.href.replace("/a/", "/share/");
+    if ("share" in navigator) await navigator.share({ title: d.icing, url }).catch(() => { /* closed the sheet */ });
+    else await copy(url, "Link copied");
+  };
   return (
     <article className="grid items-center gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <Cake text={d.icing} gel={d.gel} seed={d.seed} eaten={slicesEaten(d, now)} width={1200} className="drop-shadow-[0_30px_28px_rgba(107,30,58,0.36)]" />
@@ -27,10 +39,11 @@ export function PublicView({ data: d, onVote }: { data: Wall; onVote: (forgive: 
         <div className="mt-8 border-t-2 border-ink pt-5">
           <h2 className="squeeze text-[1.7rem]">Would you forgive it?</h2>
           <div className="mt-3 flex gap-2.5">
-            <button type="button" aria-pressed={mine === true} onClick={() => vote(true)} className={`btn ${mine === true ? "btn-ink" : "btn-line"}`}>Yes <span className="tab">{d.votesYes}</span></button>
-            <button type="button" aria-pressed={mine === false} onClick={() => vote(false)} className={`btn ${mine === false ? "btn-ink" : "btn-line"}`}>No <span className="tab">{d.votesNo}</span></button>
+            <button type="button" aria-pressed={mine === true} onClick={() => void vote(true)} className={`btn ${mine === true ? "btn-ink" : "btn-line"}`}>Yes <span className="tab">{d.votesYes}</span></button>
+            <button type="button" aria-pressed={mine === false} onClick={() => void vote(false)} className={`btn ${mine === false ? "btn-ink" : "btn-line"}`}>No <span className="tab">{d.votesNo}</span></button>
           </div>
           {total > 0 && <p className="mt-3 text-soft" aria-live="polite">{Math.round((d.votesYes / total) * 100)}% would</p>}
+          <button type="button" className="btn btn-quiet mt-3" onClick={() => void share()}>Share this apology</button>
         </div>
       </div>
     </article>

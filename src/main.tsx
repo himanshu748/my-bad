@@ -3,21 +3,24 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import "./styles.css";
 import { Landing } from "./pages/Landing";
-import { Sentry, startSentry } from "./lib/sentry";
+import { ErrorBoundary, reactErrorHandler, startSentry } from "./lib/sentry";
 import { Broken, NotFound } from "./pages/Oops";
+import { Working } from "./views/bits";
 
 startSentry();
 const Live = lazy(() => import("./Live"));
 const Preview = import.meta.env.DEV ? lazy(() => import("./preview/Preview")) : null;
 
+const Opening = () => <main id="main" className="grid min-h-dvh place-items-center"><Working what="Opening the box" /></main>;
+
 createRoot(document.getElementById("root")!, {
-  onUncaughtError: Sentry.reactErrorHandler(),
-  onRecoverableError: Sentry.reactErrorHandler(),
+  onUncaughtError: reactErrorHandler(),
+  onRecoverableError: reactErrorHandler(),
 }).render(
   <StrictMode>
-    <Sentry.ErrorBoundary fallback={<Broken />}>
+    <ErrorBoundary fallback={<Broken />}>
       <BrowserRouter>
-        <Suspense fallback={null}>
+        <Suspense fallback={<Opening />}>
           <Routes>
             <Route path="/" element={<Landing />} />
             {Preview && <Route path="/preview/*" element={<Preview />} />}
@@ -26,6 +29,6 @@ createRoot(document.getElementById("root")!, {
           </Routes>
         </Suspense>
       </BrowserRouter>
-    </Sentry.ErrorBoundary>
+    </ErrorBoundary>
   </StrictMode>,
 );

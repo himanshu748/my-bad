@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { findQuote } from "../../convex/lib/quotes";
 import { Cake } from "../cake/Cake";
+import { cakePicture } from "../cake/picture";
 import { REPLAY, SAMPLE_SESSION } from "../lib/replay";
 import { Nav, StatusTag, useTitle } from "../views/bits";
 
@@ -13,9 +14,9 @@ export function Landing() {
     <>
       <Nav>
         <Link to="/demo" className="hidden rounded-[7px] px-3 py-2.5 hover:bg-white/60 sm:block">Live demo</Link>
-        <Link to="/signin" className="btn btn-ink">Sign in</Link>
+        <Link to="/signin" className="btn btn-ink" onPointerEnter={() => void import("../Live")}>Sign in</Link>
       </Nav>
-      <main>
+      <main id="main">
         <Hero />
         <Replay />
         <Contents />
@@ -41,11 +42,18 @@ function Hero() {
     return () => clearInterval(id);
   }, []);
 
-  const pipe = (e: FormEvent) => {
-    e.preventDefault();
+  // The cake is iced a moment after the typing stops.
+  useEffect(() => {
     if (!draft.trim()) return;
-    touched.current = true;
-    setIcing(draft.trim());
+    const id = setTimeout(() => setIcing(draft.trim()), 450);
+    return () => clearTimeout(id);
+  }, [draft]);
+  const [saving, setSaving] = useState<"" | "busy" | "done">("");
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const text = draft.trim() || icing;
+    setSaving("busy");
+    try { await cakePicture({ text, gel: "red", eaten: 0, seed: "my-bad" }); setSaving("done"); } catch { setSaving(""); }
   };
 
   return (
@@ -67,10 +75,10 @@ function Hero() {
         <div className="order-1 lg:order-2">
           <Cake text={icing} write width={1200} className="drop-shadow-[0_34px_30px_rgba(107,30,58,0.38)]" />
         </div>
-        <form onSubmit={pipe} className="label-card order-3 rotate-1 p-4 lg:mb-10 lg:-ml-16">
+        <form onSubmit={(e) => void save(e)} className="label-card order-3 rotate-1 p-4 lg:mb-10 lg:-ml-16">
           <label htmlFor="icing" className="squeeze block text-[1.45rem]">What did yours break?</label>
-          <input id="icing" value={draft} maxLength={44} onChange={(e) => { touched.current = true; setDraft(e.target.value); }} placeholder="Sorry I dropped the table" className="field mt-3" autoComplete="off" />
-          <button className="btn btn-ink mt-2 w-full" disabled={!draft.trim()}>Ice it</button>
+          <input id="icing" value={draft} maxLength={44} onChange={(e) => { touched.current = true; setSaving(""); setDraft(e.target.value); }} placeholder="Sorry I dropped the table" className="field mt-3" autoComplete="off" enterKeyHint="done" />
+          <button className="btn btn-ink mt-2 w-full" disabled={saving === "busy"} aria-busy={saving === "busy"}>{saving === "busy" ? "Baking" : saving === "done" ? "Saved. Send it to someone" : "Save this cake"}</button>
         </form>
       </div>
     </section>
@@ -97,7 +105,7 @@ function Replay() {
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }); }, [step]);
 
   return (
-    <section ref={ref} className="relative bg-white" style={{ height: `${REPLAY.length * 46 + 100}vh` }} aria-label="A recorded example">
+    <section ref={ref} className="relative bg-white" style={{ height: `${REPLAY.length * 30 + 100}vh` }} aria-label="A recorded example">
       <div className="sticky top-0 flex h-dvh items-center overflow-hidden">
         <div className="mx-auto grid h-full w-full max-w-[84rem] grid-rows-[auto_minmax(0,1fr)] items-center gap-4 px-5 py-6 md:px-8 lg:h-auto lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-14">
           <div className="mx-auto w-full max-w-[24rem] sm:max-w-[30rem] lg:max-w-none">

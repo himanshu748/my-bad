@@ -26,6 +26,21 @@ jobs:
         env: { VITE_CONVEX_URL: "https://example.convex.cloud" }
       - run: npm audit --omit=dev --audit-level=high
 
+  # Every screen with sample data: accessibility, tap sizes and real clicks.
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { CHROME: /usr/bin/google-chrome }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: |
+          nohup npx vite --port 5173 > vite.log 2>&1 &
+          for i in $(seq 30); do curl -sf localhost:5173 > /dev/null && break; sleep 1; done
+      - run: npm run test:screens
+
   # A real Convex backend, a signed webhook and a real public Entire session.
   backend:
     runs-on: ubuntu-latest

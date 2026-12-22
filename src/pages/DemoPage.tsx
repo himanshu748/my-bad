@@ -1,12 +1,13 @@
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../../convex/_generated/api";
 import { visitorId as readVisitor } from "../lib/env";
 import { errorText } from "../lib/format";
 import { REPLAY } from "../lib/replay";
-import { Sentry, sentryOn } from "../lib/sentry";
-import { Nav, useTitle, Working } from "../views/bits";
+import { captureException, sentryOn } from "../lib/sentry";
+import { Nav, useTitle } from "../views/bits";
+import { Loading } from "../views/Frame";
 import { type DemoStage, DemoView } from "../views/DemoView";
 import { Bubble } from "./Landing";
 
@@ -21,6 +22,7 @@ export function DemoPage() {
   const watch = useQuery(api.demo.watch, { visitorId });
   const allow = useMutation(api.demo.allow);
   const answer = useMutation(api.demo.answer);
+  const ask = useAction(api.demo.ask);
   const [stage, setStage] = useState<DemoStage>("idle");
   const [problem, setProblem] = useState<string | null>(null);
   const [shopError, setShopError] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export function DemoPage() {
     } catch (e) {
       setShopError(e instanceof Error ? `${e.name}: ${e.message}` : String(e));
       // Each visit is its own Sentry issue, so one person's crash isn't another's repeat.
-      Sentry.captureException(e, { tags: { "mybad.visitor": visitorId, demo: "yes" }, fingerprint: ["{{ default }}", visitorId, crypto.randomUUID()] });
+      captureException(e, { tags: { "mybad.visitor": visitorId, demo: "yes" }, fingerprint: ["{{ default }}", visitorId, crypto.randomUUID()] });
       setStage("sent");
     }
   };
@@ -70,11 +72,12 @@ export function DemoPage() {
   return (
     <>
       <Nav><Link to="/signin?new" className="btn btn-ink">Connect your app</Link></Nav>
-      <main className="mx-auto max-w-[84rem] px-5 pt-6 pb-24 md:px-8 md:pt-10">
-        {info === undefined ? <Working what="Opening the shop" /> : (
+      <main id="main" tabIndex={-1} className="mx-auto outline-none max-w-[84rem] px-5 pt-6 pb-24 md:px-8 md:pt-10">
+        {info === undefined ? <Loading what="Opening the shop" shape="cards" /> : (
           <DemoView
             live={info.live && sentryOn} bot={info.bot} visitorId={visitorId} linked={watch?.linked ?? false} stage={stage} problem={problem}
             {...(fresh ? { crash: fresh } : {})} shopError={shopError} onBreak={() => void breakIt()}
+            onAsk={(question) => ask({ visitorId, question })}
             onAnswer={async (a, extra) => { await answer({ visitorId, answer: a, ...(extra?.complaint ? { complaint: extra.complaint } : {}) }); }}
             recorded={<Recording />}
           />

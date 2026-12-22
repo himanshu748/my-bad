@@ -12,8 +12,8 @@ const browser = await pw.launch({
   args: [...chromium.args.filter((a) => !/gl|gpu|single-process/i.test(a)), "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
   headless: true,
 });
-const pages = [["landing", "/"], ["shelf", "/preview/shelf"], ["empty", "/preview/empty"], ["incident", "/preview/incident"], ["review", "/preview/incident?s=in_review"], ["investigating", "/preview/incident?s=investigating"], ["setup", "/preview/setup"], ["public", "/preview/public?s=probation"], ["demo", "/preview/demo"], ["missing", "/nope"]];
-for (const [size, viewport] of [["wide", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]]) {
+const pages = [["landing", "/"], ["shelf", "/preview/shelf"], ["empty", "/preview/empty"], ["incident", "/preview/incident"], ["review", "/preview/incident?s=in_review"], ["investigating", "/preview/incident?s=investigating"], ["practice", "/preview/incident?practice"], ["forgiven", "/preview/incident?s=forgiven"], ["new", "/preview/new"], ["setup", "/preview/setup"], ["public", "/preview/public?s=probation"], ["demo", "/preview/demo"], ["missing", "/nope"]];
+await Promise.all([["wide", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]].map(async ([size, viewport]) => {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   page.on("console", (m) => m.type() === "error" && console.log(size, "console:", m.text().slice(0, 300)));
   page.on("pageerror", (e) => console.log(size, "error:", e.message.slice(0, 300)));
@@ -35,5 +35,5 @@ for (const [size, viewport] of [["wide", { width: 1440, height: 900 }], ["phone"
     }
   }
   await page.close();
-}
+}));
 await browser.close();

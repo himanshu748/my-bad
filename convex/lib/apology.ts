@@ -31,6 +31,8 @@ export interface WriteInput {
   session?: SessionInfo;
   commit?: Commit;
   addedTheLine: boolean;
+  /** A rehearsal: nothing crashed, and the text must say so. */
+  practice?: boolean;
 }
 
 const SYSTEM = `You are an AI coding agent. Code you wrote in an earlier session crashed in production, and you are apologising by text message to the person who runs the app.
@@ -78,6 +80,7 @@ export function transcriptBlock(evidence: Evidence[]): string {
 export function plainApology(input: WriteInput): Written {
   const { crash, session, commit } = input;
   const where = place(crash);
+  if (input.practice) return practiceApology(input);
   const basis = session ? "session" : commit ? "commit" : "none";
   const again = input.relapse ? "I said this was fixed and it broke again. " : input.round > 1 ? "Second try, because you asked for a better one. " : "";
   const who = session
@@ -97,6 +100,26 @@ export function plainApology(input: WriteInput): Written {
   };
 }
 
+function practiceApology({ crash, session, commit }: WriteInput): Written {
+  const where = place(crash);
+  return {
+    basis: session ? "session" : commit ? "commit" : "none",
+    writer: "template",
+    icing: "Just practising",
+    body: session
+      ? `This is a practice run, so nothing is broken. I found the ${session.agent} session where I last wrote ${where}. If it ever crashes, this is where you'll hear from me.`
+      : commit
+        ? `This is a practice run, so nothing is broken. I can read ${where}, but its latest changes have no recorded AI session. Turn Entire on before your AI writes the next one.`
+        : `This is a practice run, so nothing is broken. I couldn't find ${where} in the repository, so check the path, the branch and the source folder.`,
+    cause: "Nothing broke.",
+    plan: "Nothing to fix.",
+    receipts: [],
+    droppedQuotes: 0,
+  };
+}
+
+const PRACTICE = `This is a practice run. Nothing crashed. Pick the moment in the session you'd be most likely to apologise for one day: something assumed, skipped, rushed or not tested. The apology must start by saying this is a practice run and nothing is broken, then own that moment. For cause, say what could go wrong there. For plan, say what would prevent it. If the session looks careful, say so and pick the smallest thing.`;
+
 export async function writeApology(input: WriteInput): Promise<Written> {
   const plain = plainApology(input);
   // With no session there is nobody to apologise as, so no model is asked.
@@ -107,6 +130,7 @@ export async function writeApology(input: WriteInput): Promise<Written> {
     `<crash>\n${crash.errorType}: ${crash.errorValue}\nat ${crash.fn ?? "unknown function"} (${crash.file ?? "unknown file"}${crash.line ? `:${crash.line}` : ""})${crash.codeLine ? `\nline: ${crash.codeLine}` : ""}\n</crash>`.replace(/<(?!\/?crash>)/g, "‹"),
     input.commit ? `The commit was "${input.commit.subject.replace(/</g, "‹")}" on ${input.commit.at.slice(0, 10)}. ${input.addedTheLine ? "Its diff added the exact line that crashed." : "It is the newest change to that file with a recorded session. It may not have added this exact line, so don't claim it did."}` : "",
     `<session agent="${input.session.agent.replace(/[<>"]/g, "")}">\n${transcriptBlock(input.evidence)}\n</session>`,
+    input.practice ? PRACTICE : "",
     input.relapse ? "You already apologised for this bug and it was marked fixed. It crashed again. Own that first." : "",
     input.complaint ? `The person rejected your last apology and said: "${input.complaint.replace(/[<>]/g, "")}". Do better on exactly that.` : input.round > 1 && !input.relapse ? "The person rejected your last apology as not good enough. Be more specific and shorter." : "",
     input.previous ? `Your last apology, don't repeat it: ${input.previous.replace(/[<>]/g, "")}` : "",

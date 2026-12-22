@@ -1,6 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 
-export function useSignOut(): () => void {
+export function useSignOut(): () => Promise<void> {
   const { signOut } = useAuthActions();
-  return () => void signOut();
+  return async () => { await signOut(); };
 }

@@ -1,5 +1,5 @@
 /** Draws public/og.png and public/baker.png. Needs the dev server for its fonts. */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { Resvg } from "@resvg/resvg-js";
 import chromium from "@sparticuz/chromium";
@@ -29,6 +29,8 @@ const baker = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720"><de
 <path d="M264 304q30-26 62-10M456 304q-30-26-62-10" stroke="#17171c" stroke-width="10" fill="none" stroke-linecap="round"/>
 <path d="M322 424q38 22 76 0" stroke="#17171c" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M352 384q8 8 16 0" stroke="#d9a58f" stroke-width="7" fill="none" stroke-linecap="round"/>
 <path d="M226 226c-70-6-86-108-10-124 18-62 92-70 128-32 46-36 122-14 130 40 74 10 66 112-4 116Z" fill="#fff"/><rect x="222" y="196" width="276" height="50" rx="16" fill="#f1edf0"/></svg>`;
+const icon = readFileSync("public/icon.svg", "utf8").replace(/(<svg[^>]*>)/, '$1<rect width="64" height="64" fill="#f9bccb"/>');
+for (const size of [180, 192, 512]) writeFileSync(`public/icon-${size}.png`, new Resvg(icon, { fitTo: { mode: "width", value: size } }).render().asPng());
 writeFileSync("public/baker.png", new Resvg(baker, { fitTo: { mode: "width", value: 720 } }).render().asPng());
 
 const browser = await pw.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: true });

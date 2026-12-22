@@ -12,7 +12,9 @@ import { photon, say } from "./photon";
 
 /** The text of one incoming message, whichever app it came from. */
 function textOf(message: unknown): string {
-  const m = (message ?? {}) as { content?: { type?: string; text?: unknown }; platform?: unknown };
+  const m = (message ?? {}) as { content?: { type?: string; text?: unknown; reaction?: unknown }; platform?: unknown };
+  // A thumbs-up on the apology is an answer too.
+  if (m.content?.type === "reaction" && typeof m.content.reaction === "string") return { "👍": "👍", "❤️": "❤️", "❤": "❤️", "👎": "👎" }[m.content.reaction] ?? "";
   return m.content?.type === "text" && typeof m.content.text === "string" ? m.content.text : "";
 }
 
@@ -23,6 +25,11 @@ export const respond = internalMutation({
   handler: async (ctx, { spaceId, turnId, messages }) => {
     const done = () => photon.completeTurn(ctx, { spaceId, turnId });
     const text = messages.map(textOf).filter(Boolean).join("\n").trim();
+    // Any other emoji is just an emoji.
+    if (!text && messages.length > 0 && messages.every((m) => (m as { content?: { type?: string } } | null)?.content?.type === "reaction")) {
+      await done();
+      return null;
+    }
     if (!(await limits.limit(ctx, "chatMessage", { key: spaceId })).ok) {
       await done();
       return null;
@@ -141,6 +148,7 @@ async function handle(ctx: MutationCtx, chat: Doc<"chats">, reply: Exclude<Reply
         await happen(ctx, id, "forgive");
         return `Thank you. I'll try to deserve it.\n\n${where(incident)} is closed. If it breaks again, you'll hear from me first.`;
       }
+      if (incident.practice) return (await happen(ctx, id, "accepted")) ? "Thank you. That was the whole rehearsal. Next time you hear from me, something really broke." : "That rehearsal is over.";
       if (await happen(ctx, id, "accepted")) return "Thank you. It isn't over until it's fixed, so reply fixed when the patch is out, or fix 12 if it's change 12 on Entire.";
       if (s === "accepted") return "You already accepted, and I'm grateful. Reply fixed when the patch is out.";
       if (s === "probation") return `I'm on probation for ${span}. I'll ask you once it's over. Reply forgive if you'd rather not wait.`;
@@ -154,6 +162,7 @@ async function handle(ctx: MutationCtx, chat: Doc<"chats">, reply: Exclude<Reply
       return updated.status === "probation" ? `Fair. Another ${span} of probation, then I'll ask again.` : "Fair. Let me read that session again and do better.";
     }
     case "fixed": {
+      if (incident.practice) return "Nothing to fix, this one is practice. Reply accept to finish it.";
       if (reply.change !== undefined) {
         if (!app?.entireSecret) return "I can only follow a change on Entire with a service account, and this app has none. Reply fixed once it's live.";
         if (!(await happen(ctx, id, "fix_linked", { fixNumber: reply.change, note: `Following change ${reply.change} on Entire` }))) return `I can't link a fix while this one is ${LABEL[s]}.`;

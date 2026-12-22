@@ -294,6 +294,21 @@ describe("the chat", () => {
     expect(texts(w).at(-1)).toBe("Yes, twice.");
   });
 
+  it("takes a thumbs-up as an answer and ignores other emoji", async () => {
+    const t = backend();
+    const w = world();
+    const { hookKey } = await linked(t);
+    await sentrySends(t, hookKey, crashPayload());
+    await settle(t);
+    const said = w.sent.length;
+    await personTexts(t, "space_1", { type: "reaction", reaction: "🎂" });
+    await settle(t);
+    expect(w.sent).toHaveLength(said);
+    await personTexts(t, "space_1", { type: "reaction", reaction: "👍" });
+    await settle(t);
+    expect((await incident(t)).status).toBe("accepted");
+  });
+
   it("mutes, unlinks and rejects a forged webhook", async () => {
     const t = backend();
     const w = world();

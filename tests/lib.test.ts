@@ -166,7 +166,7 @@ describe("Sentry payloads", () => {
 describe("finding the session", () => {
   const c = (sha: string, checkpointIds: string[] = []): Commit => ({ sha, subject: sha, at: "", checkpointIds });
   const source = (commits: Commit[], patches: Record<string, string | null>, withSession: string[]): Provenance => ({
-    label: "test", commits: async (p) => (p === "src/a.ts" ? commits : []), patch: async (sha) => patches[sha] ?? null,
+    label: "test", defaultBranch: async () => null, commits: async (p) => (p === "src/a.ts" ? commits : []), patch: async (sha) => patches[sha] ?? null,
     sessions: async (x) => (withSession.includes(x.sha) ? [{ files: ["src/a.ts"], info: { agent: "Agent", checkpointId: x.sha } }] : []), transcript: async () => [{ role: "agent", text: "hi" }],
   });
   it("prefers the commit that added the line over the newest one", async () => {

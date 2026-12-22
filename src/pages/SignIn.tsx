@@ -3,21 +3,8 @@ import { useConvexAuth } from "convex/react";
 import { type FormEvent, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { api } from "../../convex/_generated/api";
-import { Problem, useTitle, Wordmark } from "../views/bits";
-
-const WORDS: Record<string, string> = {
-  PASSWORD_TOO_SHORT: "Use at least 8 characters for the password.",
-  PASSWORD_TOO_LONG: "That password is too long.",
-  PASSWORD_HAS_SURROUNDING_WHITESPACE: "The password starts or ends with a space. Remove it.",
-  PASSWORD_TOO_COMMON: "That password is on every guess list. Pick another.",
-  USERNAME_TOO_SHORT: "That username is too short.",
-  USERNAME_TOO_LONG: "That username is too long.",
-  USERNAME_HAS_SURROUNDING_WHITESPACE: "The username starts or ends with a space. Remove it.",
-  USERNAME_HAS_INVALID_CHARACTERS: "Usernames can use letters, numbers, dashes and underscores.",
-  USERNAME_TAKEN: "Someone has that username already.",
-  INVALID_CREDENTIALS: "That username and password don't match.",
-  USER_NOT_FOUND: "That username and password don't match.",
-};
+import { aboutUsername, authWords } from "../lib/authWords";
+import { Problem, Secret, useTitle, Wordmark } from "../views/bits";
 
 export function SignIn() {
   const [params, setParams] = useSearchParams();
@@ -26,7 +13,7 @@ export function SignIn() {
   const { isAuthenticated } = useConvexAuth();
   const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth);
   const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ text: string; field: "username" | "password" } | null>(null);
   const pending = signingIn || signingUp;
 
   const next = params.get("next");
@@ -35,40 +22,50 @@ export function SignIn() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const input = { username: String(form.get("username")), password: String(form.get("password")) };
+    const form = e.currentTarget;
+    const typed = new FormData(form);
+    const input = { username: String(typed.get("username")), password: String(typed.get("password")) };
     setProblem(null);
     try {
       const result = isNew ? await signUp(input) : await signIn(input);
       if (result.status === "error") {
-        const { userError } = result;
-        setProblem(userError.error === "RATE_LIMITED" ? "Too many tries. Wait a minute and try again." : WORDS[userError.error] ?? "That didn't work. Try again.");
+        const { error } = result.userError;
+        const field = aboutUsername(error) ? "username" : "password";
+        setProblem({ text: authWords(error), field });
+        form.querySelector<HTMLInputElement>(`#${field}`)?.focus();
       }
     } catch {
-      setProblem("The server didn't answer. Check your connection and try again.");
+      setProblem({ text: "The server didn't answer. Check your connection and try again.", field: "password" });
     }
   };
+  const wrong = (field: string) => (problem?.field === field ? { "aria-invalid": true, "aria-errormessage": "problem" } as const : {});
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-[27rem] content-center gap-6 px-5 py-10">
+    <main id="main" className="mx-auto grid min-h-dvh max-w-[27rem] content-center gap-6 px-5 py-10">
       <div><Wordmark /></div>
-      <h1 className="shout text-[4rem] uppercase">{isNew ? "Get a box" : "Welcome back"}</h1>
-      <form onSubmit={submit} className="label-card grid gap-4 p-5 sm:p-6">
+      <div>
+        <h1 className="shout text-[4rem] uppercase">{isNew ? "Get a box" : "Welcome back"}</h1>
+        <p className="mt-3 text-[1.1rem]">{isNew ? "Two fields, then you're on to your repository." : "Your apologies are where you left them."}</p>
+      </div>
+      <form key={String(isNew)} onSubmit={(e) => void submit(e)} className="label-card grid gap-4 p-5 sm:p-6">
         <div>
           <label htmlFor="username" className="font-bold">Username</label>
-          <input id="username" name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false} className="field mt-1.5" />
+          <input id="username" name="username" required autoFocus autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="field mt-1.5" {...wrong("username")} />
         </div>
         <div>
           <label htmlFor="password" className="font-bold">Password</label>
-          <input id="password" name="password" type="password" required autoComplete={isNew ? "new-password" : "current-password"} className="field mt-1.5" />
-          {isNew && <p className="mt-1.5 text-[0.92rem] text-soft">There's no email on file, so a lost password can't be reset. Save it somewhere.</p>}
+          <div className="mt-1.5"><Secret id="password" name="password" required {...(isNew ? { minLength: 8, "aria-describedby": "password-hint" } : {})} autoComplete={isNew ? "new-password" : "current-password"} {...wrong("password")} /></div>
+          {isNew && <p id="password-hint" className="mt-1.5 text-[0.95rem] text-soft">At least 8 characters. Let your password manager save it: there's no email on file, so a lost one can't be reset.</p>}
         </div>
-        {problem && <Problem>{problem}</Problem>}
-        <button className="btn btn-red" disabled={pending}>{pending ? "One moment" : isNew ? "Create account" : "Sign in"}</button>
+        {problem && <Problem id="problem">{problem.text}</Problem>}
+        <button className="btn btn-red" disabled={pending} aria-busy={pending}>{pending ? (isNew ? "Creating your account" : "Signing in") : isNew ? "Create account" : "Sign in"}</button>
       </form>
-      <button type="button" className="btn-quiet btn justify-self-start" onClick={() => { setProblem(null); setParams(isNew ? {} : { new: "" }); }}>
-        {isNew ? "I have an account" : "Create an account"}
-      </button>
+      <button type="button" className="btn-quiet btn justify-self-start" onClick={() => {
+        setProblem(null);
+        const to = new URLSearchParams(params);
+        if (isNew) to.delete("new"); else to.set("new", "");
+        setParams(to, { replace: true });
+      }}>{isNew ? "I have an account" : "Create an account"}</button>
     </main>
   );
 }

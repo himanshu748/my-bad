@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Gel } from "../../shared/cake/art";
-import { shade, reliefFrom } from "../../shared/cake/relief";
 import { type Baked, bake } from "./bake";
 import { CakeLight, type Light } from "./light";
+import { flatten } from "./picture";
 
 interface Props {
   text: string;
@@ -87,20 +87,7 @@ export function Cake({ text, gel = "red", eaten = 0, seed = "my-bad", width = 10
       if (gone || !e) return;
       if (!e.light) {
         // No WebGL: light it once on the CPU. Same maths, fixed lamp.
-        const canvas = canvasRef.current!;
-        const ctx = canvas.getContext("2d")!;
-        canvas.width = next.w;
-        canvas.height = next.h;
-        const flat = next.albedo.getContext("2d")!.getImageData(0, 0, next.w, next.h).data;
-        const n = next.relief.data;
-        const rel = reliefFrom(n, next.w, next.h);
-        for (let i = 0; i < next.w * next.h; i++) {
-          rel.normal[i * 3] = n[i * 4]! / 127.5 - 1;
-          rel.normal[i * 3 + 1] = n[i * 4 + 1]! / 127.5 - 1;
-          rel.normal[i * 3 + 2] = Math.sqrt(Math.max(0, 1 - rel.normal[i * 3]! ** 2 - rel.normal[i * 3 + 1]! ** 2));
-          rel.height[i] = n[i * 4 + 2]! / 255;
-        }
-        ctx.putImageData(new ImageData(new Uint8ClampedArray(shade(flat, rel)), next.w, next.h), 0, 0);
+        flatten(next, canvasRef.current!);
       } else {
         const piping = write && e.text !== text && !still();
         e.light.load(e.now, next, text);

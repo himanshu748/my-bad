@@ -46,6 +46,9 @@ export default defineSchema({
     isDemo: v.boolean(),
     lastHookAt: v.optional(v.number()),
     lastHookError: v.optional(v.string()),
+    /** The last file whose AI session was found, so setup can show it worked. */
+    practicedAt: v.optional(v.number()),
+    checked: v.optional(v.object({ file: v.string(), agent: v.string(), at: v.number() })),
   })
     .index("by_owner", ["ownerId"])
     .index("by_hookKey", ["hookKey"])
@@ -77,6 +80,8 @@ export default defineSchema({
     complaint: v.optional(v.string()),
     /** Set while a public demo visitor owns this crash. */
     visitorId: v.optional(v.string()),
+    /** Asked for from the setup page. Nothing crashed. */
+    practice: v.optional(v.boolean()),
     fixNumber: v.optional(v.number()),
     fixState: v.optional(v.object({
       title: v.optional(v.string()),

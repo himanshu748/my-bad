@@ -4,6 +4,8 @@ import type { Status } from "../../convex/lib/states";
 import { Recording } from "../pages/DemoPage";
 import { DemoView } from "../views/DemoView";
 import { Frame } from "../views/Frame";
+import { AccountView } from "../views/AccountView";
+import { ToastHost } from "../views/bits";
 import { IncidentView } from "../views/IncidentView";
 import { PublicView } from "../views/PublicView";
 import { SetupView } from "../views/SetupView";
@@ -14,13 +16,14 @@ import type { AppRow, IncidentData, Shelf } from "../views/types";
 /** Development only: every screen with made-up data, for design work. */
 
 const now = Date.now();
+const wait = async () => { await new Promise((r) => setTimeout(r, 400)); };
 const id = (s: string) => s as never;
 const session = { agent: "Claude Code", model: "example-model", checkpointId: "01KVBJCWYA4YW6J5M9GP655HZN", agentPercentage: 100 };
 
 export function example(status: Status, over: Partial<IncidentData["incident"]> = {}): IncidentData {
   return {
     incident: {
-      id: id("example1"), at: now - 3_600_000, title: "TypeError", errorType: "TypeError", errorValue: "Cannot read properties of undefined (reading 'percent')",
+      id: id("example1"), at: now - 3_600_000, practice: false, title: "TypeError", errorType: "TypeError", errorValue: "Cannot read properties of undefined (reading 'percent')",
       file: "public/demo/checkout.js", line: 23, fn: "applyCoupon", codeLine: "return total * (1 - coupons[code].percent / 100);", environment: "production",
       issueUrl: "https://example.sentry.io/issues/1/", status, crashes: 14, lastSeenAt: now - 240_000, relapses: 0, gel: "red",
       probationStartedAt: now - 9 * 3_600_000, probationEndsAt: now + 15 * 3_600_000, forgivenAt: undefined, fixNumber: undefined, fixState: undefined, slug: undefined, votesYes: 0, votesNo: 0, ...over,
@@ -37,32 +40,38 @@ export function example(status: Status, over: Partial<IncidentData["incident"]> 
   };
 }
 
-const row = (n: number, status: Status, icing: string | undefined, file: string, over: object = {}): Shelf[number] => ({ ...example(status).incident, id: id(`r${n}`), appName: "Crumb & Co", icing, file, ...over });
+const row = (n: number, status: Status, icing: string | undefined, file: string, over: Partial<Shelf[number]> = {}): Shelf[number] => ({ ...example(status).incident, id: id(`r${n}`), appName: "Crumb & Co", icing, file, ...over });
 const SHELF: Shelf = [
   row(1, "apologized", "Sorry I trusted the coupon", "src/checkout.js"),
   row(2, "awaiting", "Sorry about the time zones", "convex/booking.ts", { line: 88, gel: "blue", relapses: 1, lastSeenAt: now - 9e7 }),
   row(3, "probation", "I forgot the empty cart", "src/cart.ts", { line: 12, lastSeenAt: now - 4e7 }),
   row(4, "investigating", undefined, "src/lib/tax.ts", { line: 7, lastSeenAt: now - 9000 }),
+  row(6, "apologized", "I skipped the retry", "src/pay.ts", { practice: true }),
+  ...Array.from({ length: 14 }, (_, n) => row(10 + n, n % 5 === 0 ? "muted" as const : "forgiven" as const, "Sorry about the empty list", `src/list${n}.ts`, { appName: n % 2 ? "Night Ferry" : "Crumb & Co", lastSeenAt: now - 6e8 - n * 1e8 })),
   row(5, "forgiven", "Sorry I ate the error", "server/mail.ts", { line: 141, lastSeenAt: now - 5e8 }),
 ];
 const APPS: AppRow[] = [
-  { id: id("a1"), name: "Crumb & Co", repo: "gh/crumb/shop", branch: "main", sourceRoot: "public", probationMinutes: 1440, webhookUrl: "https://example.convex.site/hooks/sentry/hq3m7xw2k9vbtn4dyc8j5rfz6pgs", hasSentrySecret: true, hasEntireSecret: true, lastHookAt: now - 240_000, lastHookError: undefined },
-  { id: id("a2"), name: "Night Ferry", repo: "et/night-ferry/web", branch: "main", sourceRoot: "", probationMinutes: 360, webhookUrl: "https://example.convex.site/hooks/sentry/p4gs", hasSentrySecret: false, hasEntireSecret: true, lastHookAt: undefined, lastHookError: undefined },
+  { id: id("a1"), name: "Crumb & Co", repo: "gh/crumb/shop", branch: "main", sourceRoot: "public", probationMinutes: 1440, webhookUrl: "https://example.convex.site/hooks/sentry/hq3m7xw2k9vbtn4dyc8j5rfz6pgs", hasSentrySecret: true, hasEntireSecret: true, lastHookAt: now - 240_000, lastHookError: undefined, checked: { file: "src/checkout.ts", agent: "Claude Code", at: now }, practicedAt: now - 9e6 },
+  { id: id("a2"), name: "Night Ferry", repo: "et/night-ferry/web", branch: "main", sourceRoot: "", probationMinutes: 360, webhookUrl: "https://example.convex.site/hooks/sentry/p4gs", hasSentrySecret: false, hasEntireSecret: true, lastHookAt: undefined, lastHookError: undefined, checked: undefined, practicedAt: undefined },
 ];
-const wait = async () => { await new Promise((r) => setTimeout(r, 400)); };
+const ask = async () => { await wait(); return { text: "No. I said so at the time, and I should have run it.", receipt: { quote: "I haven't run it with an unknown code, but it should be fine.", role: "agent" as const, at: "2026-12-20T10:01:00Z" } }; };
+const NO_ACT = { save: wait, secret: wait, practice: wait, remove: wait, test: async () => ({ ok: false, message: "" }), link: async () => ({ code: "" }), unlink: wait };
 
 export default function Preview() {
   const { "*": page = "" } = useParams();
   const { search } = useLocation();
   const status = (new URLSearchParams(search).get("s") ?? "apologized") as Status;
-  const [data, setData] = useState(() => example(status, status === "in_review" ? { fixNumber: 12, fixState: { title: "Check coupon codes before using them", status: "open", checkedAt: now, gates: [{ key: "findings", outcome: "failed", blocking: true, findings: 2 }, { key: "human_review", outcome: "pending", blocking: true }] } } : {}));
+  const practice = new URLSearchParams(search).has("practice");
+  const [data, setData] = useState(() => example(status, status === "in_review" ? { fixNumber: 12, fixState: { title: "Check coupon codes before using them", status: "open", checkedAt: now, gates: [{ key: "findings", outcome: "failed", blocking: true, findings: 2 }, { key: "human_review", outcome: "pending", blocking: true }] } } : { practice }));
   const screens: Record<string, ReactNode> = {
-    shelf: <Frame><ShelfView incidents={SHELF} hasApp hasChat /></Frame>,
-    empty: <Frame><ShelfView incidents={[]} hasApp={false} hasChat={false} /></Frame>,
-    incident: <Frame><IncidentView data={data} heading="Crumb & Co" canFollowFix probationLabel="24 hours" onAnswer={async (a) => { await wait(); setData(example(a === "accept" ? "accepted" : a === "forgive" ? "forgiven" : a === "fixed" ? "probation" : status)); }} aside={<ShareView data={data} problem={null} onPublish={() => {}} onVideo={() => {}} onDelete={() => {}} />} /></Frame>,
-    setup: <Frame><SetupView apps={APPS} chats={{ chats: [{ id: id("c1"), platform: "telegram", lastMessageAt: now - 7e6 }], bot: "ExampleBot" }} act={{ save: wait, remove: wait, test: async () => { await wait(); return { ok: true, message: "Works. src/checkout.js was last written in a Claude Code session, in commit a41c09b." }; }, link: async () => { await wait(); return { code: "k7m2xw9qvbtn4dyc8j5r" }; }, unlink: wait }} /></Frame>,
+    shelf: <Frame><ShelfView incidents={SHELF} hasApp hasSentry hasChat /></Frame>,
+    empty: <Frame><ShelfView incidents={[]} hasApp={false} hasSentry={false} hasChat={false} /></Frame>,
+    incident: <Frame><IncidentView data={data} heading="Crumb & Co" canFollowFix onAsk={ask} probationLabel="24 hours" onAnswer={async (a) => { await wait(); setData(example(a === "accept" ? "accepted" : a === "forgive" ? "forgiven" : a === "fixed" ? "probation" : status)); }} aside={<ShareView data={data} problem={null} onPublish={wait} onVideo={wait} onDelete={wait} />} /></Frame>,
+    setup: <Frame><SetupView apps={APPS} chats={{ chats: [{ id: id("c1"), platform: "telegram", lastMessageAt: now - 7e6 }], bot: "ExampleBot" }} act={{ save: wait, secret: wait, practice: wait, remove: wait, test: async () => { await wait(); return { ok: true, message: "Works. src/checkout.js was last written in a Claude Code session, in commit a41c09b." }; }, link: async () => { await wait(); return { code: "k7m2xw9qvbtn4dyc8j5r" }; }, unlink: wait }} account={<AccountView username="amara" act={{ signOut: wait, changePassword: async () => "The current password isn't right.", deleteAccount: async () => null }} />} /></Frame>,
     public: <main className="mx-auto max-w-[84rem] px-5 py-12 md:px-8"><PublicView onVote={() => {}} data={{ icing: "Sorry I trusted the coupon", body: data.apologies[0]?.body ?? "", cause: "", receipts: data.apologies[0]?.receipts ?? [], round: 1, agent: "Claude Code", model: "example-model", at: now, where: "checkout.js:23", errorType: "TypeError", crashes: 14, relapses: 0, status, gel: "red", seed: "x", probationStartedAt: undefined, probationEndsAt: undefined, votesYes: 31, votesNo: 9, myVote: null }} /></main>,
     demo: <main className="mx-auto max-w-[84rem] px-5 py-8 md:px-8"><DemoView live bot="ExampleBot" visitorId="x" linked={false} stage="idle" problem={null} shopError={null} onBreak={() => {}} onAnswer={wait} recorded={<Recording />} /></main>,
   };
-  return screens[page] ?? <main className="p-8"><ul>{Object.keys(screens).map((k) => <li key={k}><a className="underline" href={`/preview/${k}`}>{k}</a></li>)}</ul></main>;
+  if (page === "new") return <ToastHost><Frame><SetupView apps={[]} chats={{ chats: [], bot: "ExampleBot" }} act={NO_ACT} /></Frame></ToastHost>;
+  if (screens[page]) return <ToastHost>{screens[page]}</ToastHost>;
+  return <main className="p-8"><ul>{Object.keys(screens).map((k) => <li key={k}><a className="underline" href={`/preview/${k}`}>{k}</a></li>)}</ul></main>;
 }

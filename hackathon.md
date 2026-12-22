@@ -38,3 +38,11 @@
 - The first prompt of a session was stored without scrubbing. It is scrubbed now and has a test.
 - An investigation that fails five times now ends in one transaction, so an apology can't get stuck.
 - 101 automated tests pass against stand-ins for the partners. Nothing has run against live partner accounts yet.
+
+### 2026-12-22 - working tree
+
+- Walked every flow as a new user. Setup sent people from the app to Sentry and back, so it became one field and three steps that open in order.
+- Added a practice run: a real apology from a real session in your repository, marked as practice.
+- On phones the answer buttons came before the apology. They come after it now.
+- Added questions on the site, account settings, shelf filters, an offline notice and loading shapes.
+- 16 screens pass the axe accessibility rules at three sizes and seven click-throughs pass. The tests number 108. Live partner accounts are still to come.

@@ -1,21 +1,20 @@
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { useSignOut } from "../lib/useSignOut";
-import { Frame } from "../views/Frame";
-import { ShelfView } from "../views/ShelfView";
-import { useTitle, Working } from "../views/bits";
+import { useTitle } from "../views/bits";
+import { Frame, Loading } from "../views/Frame";
+import { needsYou, ShelfView } from "../views/ShelfView";
 
 export function ShelfPage() {
-  useTitle("Apologies | My Bad");
-  const signOut = useSignOut();
   const incidents = useQuery(api.incidents.list);
   const apps = useQuery(api.apps.list);
   const chats = useQuery(api.chats.list);
+  const waiting = incidents?.filter(needsYou).length ?? 0;
+  useTitle(`${waiting > 0 ? `(${waiting}) ` : ""}Apologies | My Bad`);
   return (
-    <Frame onSignOut={signOut}>
+    <Frame>
       {incidents && apps && chats
-        ? <ShelfView incidents={incidents} hasApp={apps.some((a) => a.hasSentrySecret)} hasChat={chats.chats.length > 0} />
-        : <Working what="Fetching your cakes" />}
+        ? <ShelfView incidents={incidents} hasApp={apps.length > 0} hasSentry={apps.some((a) => a.hasSentrySecret)} hasChat={chats.chats.length > 0} />
+        : <Loading what="Fetching your cakes" shape="cake" />}
     </Frame>
   );
 }

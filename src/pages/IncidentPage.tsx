@@ -1,15 +1,14 @@
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { duration } from "../../convex/lib/words";
 import { errorText } from "../lib/format";
-import { useSignOut } from "../lib/useSignOut";
-import { Frame } from "../views/Frame";
+import { Frame, Loading } from "../views/Frame";
 import { IncidentView } from "../views/IncidentView";
 import { ShareView } from "../views/ShareView";
-import { useTitle, Working } from "../views/bits";
+import { useTitle, useToast } from "../views/bits";
 import { NotFound } from "./Oops";
 
 export function IncidentPage({ id }: { id: string }) {
@@ -20,23 +19,26 @@ export function IncidentPage({ id }: { id: string }) {
   const remove = useMutation(api.incidents.remove);
   const video = useMutation(api.video.make);
   const go = useNavigate();
-  const signOut = useSignOut();
+  const ask = useAction(api.incidents.ask);
+  const toast = useToast();
   const [problem, setProblem] = useState<string | null>(null);
-  if (data === undefined) return <Frame onSignOut={signOut}><Working what="Opening the box" /></Frame>;
+  if (data === undefined) return <Frame><Loading what="Opening the box" shape="cake" /></Frame>;
   if (data === null) return <NotFound />;
   const incidentId = data.incident.id as Id<"incidents">;
-  const guard = (work: () => Promise<unknown>) => { setProblem(null); void work().catch((e: unknown) => setProblem(errorText(e))); };
+  const guard = (work: () => Promise<unknown>) => { setProblem(null); return work().then(() => {}, (e: unknown) => setProblem(errorText(e))); };
   return (
-    <Frame onSignOut={signOut}>
+    <Frame>
+      <Link to="/incidents" className="btn btn-quiet -mt-3 mb-2">All apologies</Link>
       <IncidentView
         data={data} heading={data.appName} canFollowFix={data.canFollowFix} probationLabel={duration(data.probationMinutes)}
+        onAsk={(question) => ask({ incidentId, question })}
         onAnswer={async (a, extra) => { await answer({ incidentId, answer: a, ...extra }); }}
-        aside={data.apologies.length > 0 && (
+        aside={(data.apologies.length > 0 || data.incident.practice) && (
           <ShareView
             data={data} problem={problem}
             onPublish={(on) => guard(() => publish({ incidentId, on }))}
             onVideo={() => guard(() => video({ incidentId }))}
-            onDelete={() => guard(async () => { await remove({ incidentId }); await go("/incidents"); })}
+            onDelete={() => guard(async () => { await remove({ incidentId }); await go("/incidents"); toast("Deleted"); })}
           />
         )}
       />

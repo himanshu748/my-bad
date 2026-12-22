@@ -48,6 +48,12 @@ export class GitHubCheckpoints implements Provenance {
     return res;
   }
 
+  async defaultBranch(): Promise<string | null> {
+    const res = await this.get("");
+    const name = res.ok ? ((await res.json()) as Json).default_branch : null;
+    return typeof name === "string" ? name : null;
+  }
+
   async commits(path: string, ref: string): Promise<Commit[]> {
     await this.mustBePublic();
     const res = await this.get(`/commits?${new URLSearchParams({ path, sha: ref, per_page: "30" })}`);
