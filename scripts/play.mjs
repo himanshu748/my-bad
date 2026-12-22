@@ -27,6 +27,9 @@ try {
   await forgive.waitFor();
   const box = await forgive.boundingBox();
   assert.ok(box.y + box.height <= 844, `the buttons are on a phone's first screen, not at ${box.y}`);
+  const picture = async (name) => { if (process.env.SHOTS) { await ana.waitForTimeout(1500); await ana.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); } };
+  await ana.getByText("1 of 27").waitFor();
+  await picture("first-screen");
   await forgive.click();
   await ana.getByText("You're the first to judge this one").waitFor();
   done("a stranger judged the first mistake without signing up");
@@ -35,6 +38,7 @@ try {
   await ben.getByRole("button", { name: "Don't forgive" }).click();
   await ben.getByText("You're the only one of 2 who didn't forgive it").waitFor();
   await ana.getByText("1 didn't").waitFor();
+  await picture("after-the-tap");
   done("the second vote reached the first person's screen by itself");
 
   await ana.getByRole("button", { name: "Next mistake" }).click();
