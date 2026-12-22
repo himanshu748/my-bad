@@ -90,7 +90,7 @@ function GamePreview({ kind }: { kind: string }) {
     <ToastHost>
       <Nav><span className="tab px-1 text-soft">2 of 27</span><a href="/all" className="rounded-[7px] px-3 py-2.5">See all</a></Nav>
       <main id="main" className="mx-auto max-w-[84rem] px-5 pb-2 md:px-8 lg:pt-4">
-        {kind === "all" ? <AllView cards={MISTAKES} mine={mine} tallies={tallies} />
+        {kind === "all" ? <AllView ready cards={MISTAKES} mine={mine} tallies={tallies} />
           : kind === "end" ? <FinishView cards={MISTAKES} mine={mine} tallies={tallies} telegram="https://t.me/ExampleBot" onAgain={() => {}} />
             : <CardView card={card} proof={{ id: card.id, checkedAt: now, agent: "Claude Code", model: "example-model", said: card.said.map(() => "2026-03-30T10:17:14Z") }} verdict={verdict} tally={verdict === undefined ? null : tallies[card.id]!} first={false} last={false} onJudge={async () => "ok" as const} onNext={() => {}} />}
       </main>

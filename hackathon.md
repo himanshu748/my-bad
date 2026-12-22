@@ -70,7 +70,7 @@
 ### 2026-12-23 - `forgive-or-not` branch
 
 - Looked at the live site as a stranger. You needed your own app, a Sentry account and a recorded session before anything happened. Nobody would get that far, so the front page is now a game that takes one tap.
-- Read through thousands of public Entire recordings for moments when an AI admits a mistake. Kept 14 that make sense to someone who doesn't code, and added 13 from the news with a link to each source.
+- Searched about 3,600 public Entire recordings for moments when an AI admits a mistake. Kept 14 that make sense to someone who doesn't code, and added 13 from the news with a link to each source.
 - The server opens each recording and looks for the quotes before a card is shown. A check on every push does the same against the real store.
 - Votes are live Convex counts that start at zero. You only see them after you've answered.
 - The Telegram bot plays too: say hello and it sends a mistake. It stops by itself after three days without an answer.

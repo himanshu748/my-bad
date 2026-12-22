@@ -4,7 +4,7 @@ import type { Tally } from "../../convex/game";
 import { recordingUrl, type Mistake } from "../../shared/mistakes";
 import { Cake } from "../cake/Cake";
 import type { Proof, Verdicts } from "../lib/game";
-import { useCopy, useToast } from "./bits";
+import { useCopy, useToast, Working } from "./bits";
 
 const moment = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString("en", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 const onDay = (at: number) => new Date(at).toLocaleDateString("en", { month: "long", day: "numeric" });
@@ -183,7 +183,7 @@ export function About({ telegram }: { telegram: string | null }) {
 }
 
 /** Everything on one page, for people who'd rather browse. */
-export function AllView({ cards, mine, tallies }: { cards: Mistake[]; mine: Verdicts; tallies: Record<string, Tally> | null }) {
+export function AllView({ cards, ready, mine, tallies }: { cards: Mistake[]; ready: boolean; mine: Verdicts; tallies: Record<string, Tally> | null }) {
   const [show, setShow] = useState<"all" | "news" | "recording">("all");
   const rows = cards.filter((c) => show === "all" || c.source.kind === show);
   return (
@@ -193,7 +193,9 @@ export function AllView({ cards, mine, tallies }: { cards: Mistake[]; mine: Verd
       <div role="group" aria-label="Show" className="mt-5 flex flex-wrap gap-2">
         {([["all", "All"], ["news", "From the news"], ["recording", "From recordings"]] as const).map(([k, label]) => <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)} className={`btn ${show === k ? "btn-ink" : "btn-line"}`}>{label}</button>)}
       </div>
-      <ul className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {/* Shown together, so the list doesn't shuffle while someone reads it. */}
+      {!ready && <div className="mt-8"><Working what="Opening the recordings" /></div>}
+      <ul hidden={!ready} className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {rows.map((c) => {
           const t = tallies?.[c.id], all = t ? t.forgave + t.refused : 0;
           return (

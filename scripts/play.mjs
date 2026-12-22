@@ -54,6 +54,7 @@ try {
   await ben.getByRole("heading", { level: 1, name: /grieving man/ }).waitFor();
   await ben.goto(`${base}/all`);
   await ben.getByText("You didn't forgive it").waitFor();
+  await ben.locator("main li").nth(26).waitFor();
   assert.equal(await ben.locator("main li").count(), 27);
   done("a shared link and the full list work");
   assert.deepEqual(crashes, [], "the pages threw no errors");
