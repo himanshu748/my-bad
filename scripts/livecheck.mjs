@@ -30,6 +30,7 @@ if (!a) {
 console.log(`ok   an apology was written in ${Math.round((Date.now() - began) / 1000)} s and removed again`);
 if (a.basis === "session") console.log(`ok   it found the ${a.agent} session behind ${a.commit.slice(0, 7)}${a.addedTheLine ? ", the commit that added the line" : ""}`);
 else warn(`No AI session was found: ${a.note}`);
-if (a.writer === "template") warn("The words are the plain fallback, so the model didn't answer");
+if (a.writer === "template" && process.env.NO_MODEL) console.log("     No model here, so these are the plain words");
+else if (a.writer === "template") warn("The words are the plain fallback, so the model didn't answer");
 else console.log(`ok   ${a.writer} wrote it, with ${a.quotes} checked quotes and ${a.dropped} dropped`);
 console.log(`     "${a.icing}"\n     "${a.body}"`);

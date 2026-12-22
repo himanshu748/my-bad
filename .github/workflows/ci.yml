@@ -69,6 +69,7 @@ jobs:
           nohup npx convex dev --typecheck disable > convex.log 2>&1 &
       - run: node scripts/smoke.mjs
       - name: The check that runs after each deploy
+        env: { NO_MODEL: "1" }
         run: node scripts/livecheck.mjs
       - name: A new person signs up, gets an apology and leaves
         env: { CHROME: /usr/bin/google-chrome, BASE: "http://127.0.0.1:4173", VITE_CONVEX_URL: "http://127.0.0.1:3210" }

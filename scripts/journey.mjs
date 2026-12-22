@@ -32,6 +32,9 @@ try {
   done("signed up and landed on setup");
 
   await p.getByLabel("Repository", { exact: true }).fill("https://github.com/entireio/cli");
+  // Pinned to a commit whose session is recorded, so newer work there can't break this.
+  await p.locator("summary", { hasText: "Branch, folder and probation" }).click();
+  await p.getByLabel("Branch", { exact: true }).fill("7a15f32532e0ec32661fdcf0650c1cc40dec8c20");
   await p.getByRole("button", { name: "Add the app" }).click();
   const card = p.getByRole("article", { name: "Cli" });
   await card.waitFor();
