@@ -1,17 +1,12 @@
 /** Screenshots every screen from the dev server: node scripts/shots.mjs [out dir] */
 import { mkdirSync } from "node:fs";
-import chromium from "@sparticuz/chromium";
-import { chromium as pw } from "playwright-core";
+import { openBrowser } from "./browser.mjs";
 
 const out = process.argv[2] ?? "shots";
 const base = process.env.BASE ?? "http://localhost:5173";
 const only = process.argv[3];
 mkdirSync(out, { recursive: true });
-const browser = await pw.launch({
-  executablePath: process.env.CHROME ?? (await chromium.executablePath()),
-  args: [...chromium.args.filter((a) => !/gl|gpu|single-process/i.test(a)), "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
-  headless: true,
-});
+const browser = await openBrowser({ webgl: true });
 const pages = [["landing", "/"], ["shelf", "/preview/shelf"], ["empty", "/preview/empty"], ["incident", "/preview/incident"], ["review", "/preview/incident?s=in_review"], ["investigating", "/preview/incident?s=investigating"], ["practice", "/preview/incident?practice"], ["forgiven", "/preview/incident?s=forgiven"], ["new", "/preview/new"], ["setup", "/preview/setup"], ["public", "/preview/public?s=probation"], ["demo", "/preview/demo"], ["missing", "/nope"]];
 await Promise.all([["wide", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]].map(async ([size, viewport]) => {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });

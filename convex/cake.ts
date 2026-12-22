@@ -1,5 +1,6 @@
 "use node";
 
+import "./lib/fromBase64"; // has to stay above the .wasm import
 import { deflateSync } from "node:zlib";
 import { Photon } from "@photon-ai/api/2026-07-01";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";

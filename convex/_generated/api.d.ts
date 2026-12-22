@@ -24,6 +24,7 @@ import type * as lib_apology from "../lib/apology.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_entire from "../lib/entire.js";
 import type * as lib_evidence from "../lib/evidence.js";
+import type * as lib_fromBase64 from "../lib/fromBase64.js";
 import type * as lib_gemini from "../lib/gemini.js";
 import type * as lib_github from "../lib/github.js";
 import type * as lib_http from "../lib/http.js";
@@ -69,6 +70,7 @@ declare const fullApi: ApiFromModules<{
 "lib/crypto": typeof lib_crypto,
 "lib/entire": typeof lib_entire,
 "lib/evidence": typeof lib_evidence,
+"lib/fromBase64": typeof lib_fromBase64,
 "lib/gemini": typeof lib_gemini,
 "lib/github": typeof lib_github,
 "lib/http": typeof lib_http,

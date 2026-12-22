@@ -2,8 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { Resvg } from "@resvg/resvg-js";
-import chromium from "@sparticuz/chromium";
-import { chromium as pw } from "playwright-core";
+import { openBrowser } from "./browser.mjs";
 
 const { cakeSvg, iceLines, CAKE_W } = await import("../shared/cake/art.ts");
 const { SOFIA_TTF_BASE64 } = await import("../shared/cake/font.ts");
@@ -33,7 +32,7 @@ const icon = readFileSync("public/icon.svg", "utf8").replace(/(<svg[^>]*>)/, '$1
 for (const size of [180, 192, 512]) writeFileSync(`public/icon-${size}.png`, new Resvg(icon, { fitTo: { mode: "width", value: size } }).render().asPng());
 writeFileSync("public/baker.png", new Resvg(baker, { fitTo: { mode: "width", value: 720 } }).render().asPng());
 
-const browser = await pw.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: true });
+const browser = await openBrowser();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.goto(process.env.BASE ?? "http://localhost:5173/nope");
 await page.waitForTimeout(800);

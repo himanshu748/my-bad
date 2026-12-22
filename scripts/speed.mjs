@@ -1,7 +1,6 @@
 /** Loads the built front page like a mid-range phone on 4G. Run `npx vite preview --port 4173` first. */
-import chromium from "@sparticuz/chromium";
-import { chromium as pw } from "playwright-core";
-const browser = await pw.launch({ executablePath: process.env.CHROME ?? (await chromium.executablePath()), args: chromium.args, headless: true });
+import { openBrowser } from "./browser.mjs";
+const browser = await openBrowser();
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
 const cdp = await page.context().newCDPSession(page);
 await cdp.send("Network.enable");

@@ -1,10 +1,9 @@
 /** Uses the screens the way a person would, with sample data and no backend. */
 import assert from "node:assert/strict";
-import chromium from "@sparticuz/chromium";
-import { chromium as pw } from "playwright-core";
+import { openBrowser } from "./browser.mjs";
 
 const base = process.env.BASE ?? "http://localhost:5173";
-const browser = await pw.launch({ executablePath: process.env.CHROME ?? (await chromium.executablePath()), args: chromium.args, headless: true });
+const browser = await openBrowser();
 const flows = {
   async "setup: the repository names the app and the first field is the only one needed"(p) {
     await p.goto(`${base}/preview/new`);
