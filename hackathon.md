@@ -18,7 +18,7 @@
 ## Partner evidence
 
 - **Sentry:** `convex/sentry.ts` checks the signature and turns an issue alert into an incident. Resolving or reopening the issue in Sentry starts or ends probation. `src/lib/sentry.ts` and `convex/lib/report.ts` send My Bad's own errors. Not tested live yet.
-- **Entire:** `convex/lib/entire.ts` reads commits, checkpoints, transcripts and Changes with a service account. `convex/lib/github.ts` reads the checkpoints Entire keeps in public repositories. The transcript reader was run on one real public checkpoint. The REST client is not tested live yet.
+- **Entire:** `convex/lib/entire.ts` reads commits, checkpoints, transcripts and Changes with a service account. `convex/lib/github.ts` reads the checkpoints Entire keeps in public repositories. CI runs this against a real public checkpoint from Entire's own repository on every push. The REST client is not tested live yet.
 - **Photon:** `convex/photon.ts` and `convex/chat.ts` hold the Telegram conversation through the Photon component. `convex/cake.ts` sends the picture. Not tested live yet.
 - **Hedra:** `convex/video.ts` makes a video of the apology on request, under a daily spending cap. Not tested live yet.
 
@@ -46,3 +46,10 @@
 - On phones the answer buttons came before the apology. They come after it now.
 - Added questions on the site, account settings, shelf filters, an offline notice and loading shapes.
 - 16 screens pass the axe accessibility rules at three sizes and seven click-throughs pass. The tests number 112. Live partner accounts are still to come.
+
+### 2026-12-22 - `8b80cb6`
+
+- Published the repository. The first CI run on a real Convex backend caught a bug the stand-ins had hidden: Convex's bundler inlines `.wasm` files with a function Node 22 lacks, so the first deploy would have failed. Fixed, with a test that bundles the baker the way Convex does.
+- CI now sends a signed crash to that backend and gets back an apology that names the real commit and the real AI session behind the line.
+- The repository uses SHA-256 commit ids. The app only knew 40-character ones in a Sentry release, so it learned both.
+- 112 tests pass. Telegram, Sentry's own webhook, Entire's REST API and Gemini are still to be tested live.
