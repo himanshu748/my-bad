@@ -64,15 +64,26 @@ npm run dev          # the site, in a second terminal
 
 ## Put it online
 
-[`.env.example`](.env.example) lists every setting. Secrets go on the Convex deployment, never in a file.
+The **Deploy** workflow does all of it from the repository's own secrets (Settings, Secrets and variables, Actions). Add these, then press Run workflow. Any part without its secret stays off.
 
-1. **Convex:** set `MYBAD_ENCRYPTION_KEY` and `SITE_URL`, then `SITE_URL=https://your-name.convex.site npm run deploy`.
-2. **Photon:** make a project with a Telegram bot. Point a webhook for `message.received` (API version `2026-07-01`) at `SITE_URL/photon/webhook`. Set the three `PHOTON_` values and `TELEGRAM_BOT`.
-3. **Gemini:** set `GEMINI_API_KEY`.
-4. **Your apps:** sign up on the site, add an app and follow the Sentry steps there. For Entire, a public GitHub repository with capture on needs nothing. A private one needs a service account that can read it.
-5. **The demo:** run `scripts/demo-session.sh` so a real recorded session writes the shop, then set the `DEMO_` values and run `npx convex run demo:setup --prod`. It prints the webhook address for Sentry.
+| Secret | Where it comes from |
+| --- | --- |
+| `CONVEX_DEPLOY_KEY` | Convex dashboard, project settings, production deploy key |
+| `PHOTON_PROJECT_ID`, `PHOTON_API_KEY`, `PHOTON_WEBHOOK_SECRET` | A Photon project with a Telegram bot and a webhook for `message.received`, API version `2026-07-01`, to `<site>/photon/webhook` |
+| `TELEGRAM_BOT` | The bot's username, without the @ |
+| `GEMINI_API_KEY` | Google AI Studio |
+| `SENTRY_DSN` | A Sentry project for the browser |
+| `DEMO_SENTRY_CLIENT_SECRET` | An internal integration in Sentry, with an alert rule that notifies it. The deploy prints its webhook address |
+| `DEMO_ENTIRE_SECRET` | Optional. A public repository with Entire on needs none |
+| `HEDRA_API_KEY` | Optional, and Hedra charges for it |
 
-`/health` says which parts are switched on.
+The encryption key for people's secrets is made on the first deploy and never leaves Convex.
+
+Before the demo works, run `scripts/demo-session.sh` once so a real recorded session writes the shop.
+
+To deploy from your own machine instead, see [`.env.example`](.env.example), then run `npm run deploy`. `/health` says which parts are switched on.
+
+To connect an app of your own, sign up on the site, add it and follow the Sentry steps there. For Entire, a public GitHub repository with capture on needs nothing. A private one needs a service account that can read it.
 
 ### Checking a backend
 

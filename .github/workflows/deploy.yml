@@ -1,0 +1,64 @@
+name: Deploy
+# Started by hand. Every key comes from this repository's own secrets and goes
+# to the Convex deployment, so nobody has to paste one anywhere else.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+      VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck && npm run lint && npm test
+      - name: Copy settings to Convex
+        env:
+          PHOTON_PROJECT_ID: ${{ secrets.PHOTON_PROJECT_ID }}
+          PHOTON_API_KEY: ${{ secrets.PHOTON_API_KEY }}
+          PHOTON_WEBHOOK_SECRET: ${{ secrets.PHOTON_WEBHOOK_SECRET }}
+          TELEGRAM_BOT: ${{ secrets.TELEGRAM_BOT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          HEDRA_API_KEY: ${{ secrets.HEDRA_API_KEY }}
+          DEMO_REPO: ${{ github.repository }}
+          DEMO_SENTRY_CLIENT_SECRET: ${{ secrets.DEMO_SENTRY_CLIENT_SECRET }}
+          DEMO_ENTIRE_SECRET: ${{ secrets.DEMO_ENTIRE_SECRET }}
+        run: |
+          set -euo pipefail
+          [ -n "$CONVEX_DEPLOY_KEY" ] || { echo "::error::Add the CONVEX_DEPLOY_KEY secret first"; exit 1; }
+          # Made once and kept: a new one would lock out every stored secret.
+          # The list comes first, so a failed read stops here instead of making a new key.
+          names=$(npx convex env list --names-only --prod)
+          if ! grep -qx MYBAD_ENCRYPTION_KEY <<<"$names"; then
+            openssl rand -hex 32 | tr -d '\n' | npx convex env set MYBAD_ENCRYPTION_KEY --prod
+          fi
+          for name in PHOTON_PROJECT_ID PHOTON_API_KEY PHOTON_WEBHOOK_SECRET TELEGRAM_BOT GEMINI_API_KEY SENTRY_DSN HEDRA_API_KEY DEMO_REPO DEMO_SENTRY_CLIENT_SECRET DEMO_ENTIRE_SECRET; do
+            if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx convex env set "$name" --prod; else echo "$name isn't set, so that part stays off"; fi
+          done
+      - name: Deploy the backend and the site
+        run: |
+          set -euo pipefail
+          npx convex deploy --yes
+          SITE_URL=$(npx convex run --component staticHosting lib:getUrls '{}' --prod | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).siteUrl')
+          echo "SITE_URL=$SITE_URL" >> "$GITHUB_ENV"
+          export SITE_URL
+          npm run deploy
+      - name: Point the demo at this repository
+        env: { HAS_DEMO: "${{ secrets.DEMO_SENTRY_CLIENT_SECRET != '' }}" }
+        run: |
+          # The address is safe to show: nothing gets in without Sentry's signature.
+          if [ "$HAS_DEMO" = true ]; then npx convex run demo:setup --prod; else echo "No demo yet"; fi
+      - name: What is switched on
+        run: |
+          echo "$SITE_URL"
+          curl -fsS "$SITE_URL/health"
