@@ -4,7 +4,7 @@
 - **Event:** Build Break
 - **What it does:** When code an AI wrote crashes in production, it finds the session that wrote it and texts you an apology that quotes it. You forgive it once the fix is out and the crash stays gone.
 - **Live app:** not deployed
-- **Repo:** none
+- **Repo:** https://github.com/himanshu748/my-bad
 - **Frontend:** React 19, Vite, Tailwind CSS 4, WebGL
 - **Convex deployment:** not deployed
 - **Components:** @convex-dev/auth (core, password, username), @photon-ai/convex, @convex-dev/rate-limiter, @convex-dev/workpool, @convex-dev/static-hosting

@@ -25,9 +25,9 @@ export async function historyOf(app: Doc<"apps">): Promise<Provenance> {
   throw new SetupProblem("Repositories hosted on Entire need a service account secret.");
 }
 
-/** A release named after a commit pins the search to the code that crashed. */
+/** A release named after a commit (SHA-1 or SHA-256) pins the search to the code that crashed. */
 export const refFor = (app: Doc<"apps">, release?: string): string =>
-  /(?:^|@|\b)([0-9a-f]{40})$/.exec(release ?? "")?.[1] ?? app.branch;
+  /(?:^|@|\b)([0-9a-f]{64}|[0-9a-f]{40})$/.exec(release ?? "")?.[1] ?? app.branch;
 
 export const run = internalAction({
   args: { incidentId: v.id("incidents"), round: v.number() },
