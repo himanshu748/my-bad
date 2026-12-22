@@ -1,0 +1,40 @@
+# Build log
+
+- **Project:** My Bad
+- **Event:** Build Break
+- **What it does:** When code an AI wrote crashes in production, it finds the session that wrote it and texts you an apology that quotes it. You forgive it once the fix is out and the crash stays gone.
+- **Live app:** not deployed
+- **Repo:** none
+- **Frontend:** React 19, Vite, Tailwind CSS 4, WebGL
+- **Convex deployment:** not deployed
+- **Components:** @convex-dev/auth (core, password, username), @photon-ai/convex, @convex-dev/rate-limiter, @convex-dev/workpool, @convex-dev/static-hosting
+- **Partner stack:** convex, photon, entire, sentry, hedra (optional, off by default)
+- **Convex features:** queries, mutations, actions, Node actions, HTTP actions, scheduler, cron jobs, file storage, realtime subscriptions, components
+- **Auth:** Convex Auth
+- **AI models:** gemini-flash-latest, gemini-flash-lite-latest as backup
+- **Started:** 2026-12-22
+- **Last updated:** 2026-12-22
+
+## Partner evidence
+
+- **Sentry:** `convex/sentry.ts` checks the signature and turns an issue alert into an incident. Resolving or reopening the issue in Sentry starts or ends probation. `src/lib/sentry.ts` and `convex/lib/report.ts` send My Bad's own errors. Not tested live yet.
+- **Entire:** `convex/lib/entire.ts` reads commits, checkpoints, transcripts and Changes with a service account. `convex/lib/github.ts` reads the checkpoints Entire keeps in public repositories. The transcript reader was run on one real public checkpoint. The REST client is not tested live yet.
+- **Photon:** `convex/photon.ts` and `convex/chat.ts` hold the Telegram conversation through the Photon component. `convex/cake.ts` sends the picture. Not tested live yet.
+- **Hedra:** `convex/video.ts` makes a video of the apology on request, under a daily spending cap. Not tested live yet.
+
+## Log
+
+### 2026-12-22 - working tree
+
+- Built the path from a signed Sentry webhook to a quoted apology in a chat, with retries, duplicate handling and storm limits.
+- The search follows the text of the crashing line, since line numbers drift between a build and the repository.
+- Every quote is looked up in the transcript before it is shown. Invented ones are cut and counted.
+- Drew the cake once as two layers, colour and height. The browser lights it in WebGL and the server lights the same drawing for Telegram.
+- Added accounts, the apology shelf, public pages with a vote and a demo that visitors can crash.
+
+### 2026-12-22 - working tree
+
+- Reviewed the code for security. A shared GitHub token could have opened private repositories to anyone who typed their name, so it now reads public ones only.
+- The first prompt of a session was stored without scrubbing. It is scrubbed now and has a test.
+- An investigation that fails five times now ends in one transaction, so an apology can't get stuck.
+- 101 automated tests pass against stand-ins for the partners. Nothing has run against live partner accounts yet.

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /incidents/
+Disallow: /setup

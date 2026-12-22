@@ -1,0 +1,57 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Generated code is up to date
+        run: node scripts/codegen.mjs
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env: { VITE_CONVEX_URL: "https://example.convex.cloud" }
+      - run: npm audit --omit=dev --audit-level=high
+
+  # A real Convex backend, a signed webhook and a real public Entire session.
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CONVEX_AGENT_MODE: anonymous
+      BASE: http://127.0.0.1:3211
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Start a throwaway backend
+        env: { GITHUB_READ_TOKEN: "${{ github.token }}" }
+        run: |
+          secret=$(openssl rand -hex 24)
+          echo "::add-mask::$secret"
+          echo "DEMO_SENTRY_CLIENT_SECRET=$secret" >> "$GITHUB_ENV"
+          npx convex init
+          npx convex env set MYBAD_ENCRYPTION_KEY "$(openssl rand -hex 32)"
+          npx convex env set SITE_URL "$BASE"
+          npx convex env set DEMO_REPO entireio/cli
+          npx convex env set DEMO_SENTRY_CLIENT_SECRET "$secret"
+          npx convex env set GITHUB_TOKEN "$GITHUB_READ_TOKEN"
+          npx convex env set PHOTON_WEBHOOK_SECRET "whsec_$(openssl rand -base64 24)"
+          nohup npx convex dev --typecheck disable > convex.log 2>&1 &
+      - run: node scripts/smoke.mjs
+      - if: failure()
+        run: tail -n 120 convex.log
