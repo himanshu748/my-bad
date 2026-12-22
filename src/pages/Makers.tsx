@@ -8,7 +8,7 @@ import { Nav, StatusTag, useTitle } from "../views/bits";
 
 const OPENERS = ["Sorry about line 23", "I said it was tested", "Sorry I trusted the coupon"];
 
-export function Landing() {
+export function Makers() {
   useTitle("My Bad: your AI broke it, so it says sorry");
   return (
     <>

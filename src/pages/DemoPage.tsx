@@ -9,7 +9,7 @@ import { captureException, sentryOn } from "../lib/sentry";
 import { Nav, useTitle } from "../views/bits";
 import { Loading } from "../views/Frame";
 import { type DemoStage, DemoView } from "../views/DemoView";
-import { Bubble } from "./Landing";
+import { Bubble } from "./Makers";
 
 const CART = [24, 3, 6];
 /** Served as written, not bundled, so the stack trace names the real line. */

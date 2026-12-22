@@ -67,8 +67,42 @@ const flows = {
     await p.getByLabel("App", { exact: true }).selectOption("Night Ferry");
     assert.equal(await rows.count(), 1);
   },
-  async "front page: typing ices the cake and saves a picture"(p) {
+  async "game: read, forgive, change your mind, go on to the next"(p) {
     await p.goto(base);
+    await p.getByRole("heading", { level: 1, name: "It told people to put glue on pizza" }).waitFor();
+    await p.getByRole("button", { name: "Forgive", exact: true }).click();
+    await p.getByText("joke that someone posted on Reddit").waitFor();
+    assert.equal(await p.evaluate(() => document.activeElement?.textContent), "Next mistake", "the keyboard is at the next step");
+    assert.equal(await p.getByRole("link", { name: "Read it at Fortune" }).getAttribute("href"), "https://fortune.com/2024/05/23/googles-ai-search-terrible-advice/");
+    await p.getByRole("button", { name: "Change my mind" }).click();
+    await p.getByText("Not forgiven").waitFor();
+    await p.keyboard.press("Shift+Tab");
+    await p.getByRole("button", { name: "Next mistake" }).click();
+    await p.getByRole("heading", { level: 1, name: /grieving man/ }).waitFor();
+    await p.reload();
+    await p.getByRole("heading", { level: 1, name: /grieving man/ }).waitFor();
+  },
+  async "game: every card can be judged, and the end adds up"(p) {
+    await p.goto(base);
+    let n = 0;
+    for (; n < 40; n++) {
+      if (await p.getByRole("heading", { level: 1, name: /judge|soft touch/ }).isVisible()) break;
+      await p.getByRole("button", { name: n % 2 ? "Don't forgive" : "Forgive", exact: true }).click();
+      await p.getByRole("button", { name: /Next mistake|See how you did/ }).click();
+    }
+    // Without a backend nothing vouches for a recording, so only the news cards are in.
+    await p.getByText(`You forgave ${Math.ceil(n / 2)} of ${n} mistakes.`).waitFor();
+    assert.equal(n, 13);
+    await p.getByRole("button", { name: "Go round again" }).click();
+    await p.getByRole("button", { name: "Forgive", exact: true }).waitFor();
+  },
+  async "game: the way to check a recording is on the card"(p) {
+    await p.goto(`${base}/preview/game/yes?id=two-ais`);
+    await p.getByText("How do you know it said that?").click();
+    assert.match(await p.getByRole("link", { name: "Open the recording" }).getAttribute("href"), /^https:\/\/github\.com\/entireio\/cli-checkpoints\/tree\/[0-9a-f]{40}\/32\/8e759b573a\/0$/);
+  },
+  async "makers page: typing ices the cake and saves a picture"(p) {
+    await p.goto(`${base}/makers`);
     await p.getByLabel("What did yours break?").fill("Sorry I ate the logs");
     await p.getByRole("img", { name: /Sorry I ate the logs/ }).waitFor();
     const [file] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Save this cake" }).click()]);

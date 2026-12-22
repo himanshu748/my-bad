@@ -7,7 +7,7 @@ const base = process.env.BASE ?? "http://localhost:5173";
 const only = process.argv[3];
 mkdirSync(out, { recursive: true });
 const browser = await openBrowser({ webgl: true });
-const pages = [["landing", "/"], ["shelf", "/preview/shelf"], ["empty", "/preview/empty"], ["incident", "/preview/incident"], ["review", "/preview/incident?s=in_review"], ["investigating", "/preview/incident?s=investigating"], ["practice", "/preview/incident?practice"], ["forgiven", "/preview/incident?s=forgiven"], ["new", "/preview/new"], ["setup", "/preview/setup"], ["public", "/preview/public?s=probation"], ["demo", "/preview/demo"], ["missing", "/nope"]];
+const pages = [["game", "/"], ["yes", "/preview/game/yes"], ["no", "/preview/game/no"], ["end", "/preview/game/end"], ["all", "/preview/game/all"], ["landing", "/makers"], ["shelf", "/preview/shelf"], ["empty", "/preview/empty"], ["incident", "/preview/incident"], ["review", "/preview/incident?s=in_review"], ["investigating", "/preview/incident?s=investigating"], ["practice", "/preview/incident?practice"], ["forgiven", "/preview/incident?s=forgiven"], ["new", "/preview/new"], ["setup", "/preview/setup"], ["public", "/preview/public?s=probation"], ["demo", "/preview/demo"], ["missing", "/nope"]];
 await Promise.all([["wide", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]].map(async ([size, viewport]) => {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   page.on("console", (m) => m.type() === "error" && console.log(size, "console:", m.text().slice(0, 300)));
@@ -18,7 +18,7 @@ await Promise.all([["wide", { width: 1440, height: 900 }], ["phone", { width: 39
     await page.waitForTimeout(1800);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (wide > 0) console.log(`${size} ${name}: ${wide}px too wide`);
-    await page.screenshot({ path: `${out}/${name}-${size}.png`, fullPage: name !== "landing" });
+    await page.screenshot({ path: `${out}/${name}-${size}.png`, fullPage: !["landing", "game"].includes(name) });
     if (name === "landing") {
       const total = await page.evaluate(() => document.documentElement.scrollHeight);
       const stops = size === "wide" ? [0.16, 0.38, 0.6, 0.76, 0.86, 1] : [0.12, 0.35, 0.6, 0.78, 0.88, 1];

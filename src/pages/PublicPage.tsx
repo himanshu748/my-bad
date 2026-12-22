@@ -16,7 +16,7 @@ export function PublicPage({ slug }: { slug: string }) {
   if (data === null) return <NotFound />;
   return (
     <>
-      <Nav><Link to="/" className="btn btn-ink">Get your own apology</Link></Nav>
+      <Nav><Link to="/makers" className="btn btn-ink">Get your own apology</Link></Nav>
       <main id="main" tabIndex={-1} className="outline-none mx-auto max-w-[84rem] px-5 pt-6 pb-20 md:px-8 md:pt-12">
         {data ? <PublicView data={data} onVote={(forgive) => vote({ slug, voterId, forgive })} /> : <Loading what="Opening the box" shape="cake" />}
       </main>

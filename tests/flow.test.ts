@@ -273,9 +273,31 @@ describe("the chat", () => {
     await personTexts(t, "group_1", "accept", "group");
     await settle(t);
     const to = (s: string) => w.sent.filter((m) => m.spaceId === s).map((m) => m.text).join();
-    expect(to("space_2")).toContain("I don't know who you are yet");
+    expect(to("space_2")).toContain("Do you forgive it? Reply yes or no.");
     expect(to("space_3")).toContain("expired or was already used");
-    expect(to("group_1")).toContain("only apologise in private");
+    expect(to("group_1")).toContain("only do this one to one");
+  });
+
+  it("gives a bare yes to whichever was asked last: the game or the app's own apology", async () => {
+    const t = backend();
+    const w = world();
+    const { hookKey } = await linked(t);
+    await personTexts(t, "space_1", "play");
+    await settle(t);
+    expect(texts(w).at(-1)).toContain("put glue on pizza");
+    vi.setSystemTime(Date.now() + 60_000);
+    await sentrySends(t, hookKey, crashPayload());
+    await settle(t);
+    await personTexts(t, "space_1", "ok");
+    await settle(t);
+    expect((await incident(t)).status).toBe("accepted");
+    expect(await t.run((ctx) => ctx.db.query("verdicts").collect())).toEqual([]);
+    vi.setSystemTime(Date.now() + 60_000);
+    await personTexts(t, "space_1", "play");
+    await personTexts(t, "space_1", "no");
+    await settle(t);
+    expect(texts(w).at(-1)).toContain("Not forgiven.");
+    expect((await incident(t)).status).toBe("accepted");
   });
 
   it("answers a question from the session and drops a quote it can't find", async () => {

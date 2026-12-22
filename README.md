@@ -1,14 +1,27 @@
 # My Bad
 
-Your AI broke it. Now it says sorry.
+Real mistakes made by AI. Would you forgive them?
 
-When code an AI wrote crashes in production, My Bad finds the session where it was written and texts you an apology that quotes the AI's own words. You can turn it down, ask questions or accept it. It isn't forgiven until the fix is out and Sentry has stayed quiet.
+You read one, tap **Forgive** or **Don't forgive** and see what everyone else said. No sign-up. One AI told people to put glue on pizza. Another accused a second AI of making things up, then found out that the second AI was right.
 
 **Live:** https://fearless-vole-729.convex.site
 
 ![My Bad](public/og.png)
 
-## What happens
+## Nothing here is invented
+
+There are 27 mistakes, all in [`shared/mistakes.ts`](shared/mistakes.ts).
+
+- **14 come from recordings.** Entire records AI coding sessions, and the team behind it keeps [its own in public](https://github.com/entireio/cli-checkpoints). Each card names one session at one fixed commit. The server opens the recording and looks for the card's quotes among the things the AI said, letter by letter. **A card isn't shown to anyone until every quote has been found.** Run `npm run test:proof` to check them yourself.
+- **13 were in the news.** Each links to the page it was read on.
+- **The votes are real.** They start at zero, one per browser and mistake, and the count updates live. You see it only once you've answered.
+- **The words on the cakes are ours.** So are the short retellings, written to make sense to someone who doesn't code.
+
+You can also play by text: the Telegram bot sends one mistake a day and counts your yes or no with everyone else's.
+
+## For people who build with AI
+
+The first version of My Bad is still in here, at `/makers`. When code an AI wrote crashes in production, it finds the session where it was written and texts you an apology that quotes the AI's own words.
 
 1. **Sentry** sends a signed webhook for a new crash, with the line of code that threw.
 2. My Bad looks for the commit whose diff added that exact line, then opens the **Entire** checkpoint linked to it: the prompts and answers from the session that wrote it.
@@ -38,7 +51,10 @@ Sentry ──signed webhook──▶ Convex HTTP action ──▶ incident + wor
 | From a crashing line to a session | `convex/lib/provenance.ts`, `entire.ts`, `github.ts` |
 | Choosing evidence, scrubbing secrets, checking quotes | `convex/lib/evidence.ts`, `redact.ts`, `quotes.ts` |
 | Every state an apology can be in | `convex/lib/states.ts` |
-| The chat | `convex/chat.ts` |
+| The game: votes, counts, link previews | `convex/game.ts`, `src/lib/game.ts`, `src/views/GameView.tsx` |
+| Opening the recordings and finding the quotes | `convex/proof.ts`, `convex/lib/recording.ts` |
+| One mistake a day by text | `convex/daily.ts` |
+| The chat about your own app | `convex/chat.ts` |
 | The cake: one drawing, lit in WebGL in the browser and on the CPU for the chat | `shared/cake/`, `src/cake/`, `convex/cake.ts` |
 
 Convex runs the database, functions, queue, cron jobs, file storage, sign-in and the site itself.
@@ -47,10 +63,13 @@ Convex runs the database, functions, queue, cron jobs, file storage, sign-in and
 
 | Checked | How |
 | --- | --- |
+| All 14 recordings say what the cards say, in the month the cards say | `npm run test:proof`, against Entire's real public recordings, on every push |
+| Two strangers playing, votes reaching each other's screens live, coming back later, shared links | Two real browsers on a throwaway Convex backend, `scripts/play.mjs`, on every push |
+| Votes counted once, made-up cards refused, the game by text | Automated tests, with a stand-in for Photon |
 | Crash to forgiven, relapse, retries, limits, sign-up, separation between users | Automated tests on Convex's test runtime, with stand-ins for Sentry, Entire, Gemini and Photon |
 | Finding a session behind a commit | The transcript reader and evidence picker were run by hand on one real public Entire checkpoint |
-| 16 screens at 1440, 390 and 320 px | `npm run test:screens` with sample data: axe accessibility rules, tap sizes, sideways scroll and seven click-throughs |
-| Front page speed | Built site on a simulated slow phone (4x slower CPU, 1.6 Mbps): largest paint 1.8 s, no layout shift |
+| 23 screens at 1440, 390 and 320 px | `npm run test:screens` with sample data: axe accessibility rules, tap sizes, sideways scroll and ten click-throughs |
+| Front page speed | Built site on a simulated slow phone (4x slower CPU, 1.6 Mbps): largest paint 1.7 s, no layout shift |
 | A real Convex backend, a signed webhook and a real Entire session | Passes in CI's `backend` job on every push, on a throwaway local Convex backend. The crash is made up and the wording is the plain fallback, not Gemini's |
 | Signing up, adding a repository, a practice apology, signing out and in, deleting the account | A real browser on the same throwaway backend, `scripts/journey.mjs` |
 | The live site writing an apology with Gemini | `scripts/livecheck.mjs` after every deploy, on a real public Entire session. It removes its own record |
@@ -67,7 +86,7 @@ npx convex dev       # your own backend
 npm run dev          # the site, in a second terminal
 ```
 
-`/preview/new`, `/preview/shelf`, `/preview/incident`, `/preview/setup`, `/preview/public` and `/preview/demo` show each page with sample data in development.
+`/preview/game/ask`, `/preview/game/yes`, `/preview/game/end`, `/preview/new`, `/preview/shelf`, `/preview/incident`, `/preview/setup`, `/preview/public` and `/preview/demo` show each page with sample data in development.
 
 ## Put it online
 
@@ -99,6 +118,7 @@ To connect an app of your own, sign up on the site, add it and follow the Sentry
 
 ## Security
 
+- Players are a random id made up by their browser. Nothing else about them is stored. Answers are capped per person and overall. Someone who clears their browser can vote again, so read the counts as a game and not as a poll.
 - Sentry and Photon webhooks are refused unless their signature checks out. Repeats are ignored.
 - Sentry and Entire secrets are encrypted with AES-GCM and tied to their owner. The site only ever learns whether one is set.
 - Every function starts from the signed-in person. There is no user id to pass in.

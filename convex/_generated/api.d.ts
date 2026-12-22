@@ -15,8 +15,10 @@ import type * as cake from "../cake.js";
 import type * as chat from "../chat.js";
 import type * as chats from "../chats.js";
 import type * as crons from "../crons.js";
+import type * as daily from "../daily.js";
 import type * as demo from "../demo.js";
 import type * as followup from "../followup.js";
+import type * as game from "../game.js";
 import type * as http from "../http.js";
 import type * as incidents from "../incidents.js";
 import type * as investigate from "../investigate.js";
@@ -31,6 +33,7 @@ import type * as lib_http from "../lib/http.js";
 import type * as lib_paths from "../lib/paths.js";
 import type * as lib_provenance from "../lib/provenance.js";
 import type * as lib_quotes from "../lib/quotes.js";
+import type * as lib_recording from "../lib/recording.js";
 import type * as lib_redact from "../lib/redact.js";
 import type * as lib_replies from "../lib/replies.js";
 import type * as lib_report from "../lib/report.js";
@@ -42,6 +45,7 @@ import type * as livecheck from "../livecheck.js";
 import type * as maintenance from "../maintenance.js";
 import type * as model from "../model.js";
 import type * as photon from "../photon.js";
+import type * as proof from "../proof.js";
 import type * as sentry from "../sentry.js";
 import type * as users from "../users.js";
 import type * as video from "../video.js";
@@ -62,8 +66,10 @@ declare const fullApi: ApiFromModules<{
 "chat": typeof chat,
 "chats": typeof chats,
 "crons": typeof crons,
+"daily": typeof daily,
 "demo": typeof demo,
 "followup": typeof followup,
+"game": typeof game,
 "http": typeof http,
 "incidents": typeof incidents,
 "investigate": typeof investigate,
@@ -78,6 +84,7 @@ declare const fullApi: ApiFromModules<{
 "lib/paths": typeof lib_paths,
 "lib/provenance": typeof lib_provenance,
 "lib/quotes": typeof lib_quotes,
+"lib/recording": typeof lib_recording,
 "lib/redact": typeof lib_redact,
 "lib/replies": typeof lib_replies,
 "lib/report": typeof lib_report,
@@ -89,6 +96,7 @@ declare const fullApi: ApiFromModules<{
 "maintenance": typeof maintenance,
 "model": typeof model,
 "photon": typeof photon,
+"proof": typeof proof,
 "sentry": typeof sentry,
 "users": typeof users,
 "video": typeof video,

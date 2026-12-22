@@ -1,6 +1,6 @@
 name: CI
 on:
-  push: { branches: [main] }
+  push: { branches: [main, forgive-or-not] }
   pull_request:
 permissions:
   contents: read
@@ -22,6 +22,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - name: The recordings really say what the cards say
+        run: npm run test:proof
       - run: npm run build
         env: { VITE_CONVEX_URL: "https://example.convex.cloud" }
       - run: npm audit --omit=dev --audit-level=high
@@ -71,12 +73,13 @@ jobs:
       - name: The check that runs after each deploy
         env: { NO_MODEL: "1" }
         run: node scripts/livecheck.mjs
-      - name: A new person signs up, gets an apology and leaves
+      - name: Two strangers play, then a new person signs up, gets an apology and leaves
         env: { CHROME: /usr/bin/google-chrome, BASE: "http://127.0.0.1:4173", VITE_CONVEX_URL: "http://127.0.0.1:3210" }
         run: |
           npx vite build
           nohup npx vite preview --host 127.0.0.1 --port 4173 > preview.log 2>&1 &
           for i in $(seq 30); do curl -sf "$BASE" > /dev/null && break; sleep 1; done
+          node scripts/play.mjs
           node scripts/journey.mjs
       - if: failure()
         run: tail -n 120 convex.log

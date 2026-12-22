@@ -108,6 +108,8 @@ export interface World {
   entireDown: number;
   change: Record<string, unknown> | null;
   noSession: boolean;
+  /** What a public recording says, by its path. Missing means GitHub has no such file. */
+  recordings: Record<string, string>;
 }
 
 export const SESSION = [
@@ -120,7 +122,7 @@ export const SESSION = [
 /** Stands in for Entire, Gemini and Photon at the network edge. */
 export function world(over: Partial<World> = {}): World {
   const w: World = {
-    sent: [], prompts: [], uploads: 0, entireCalls: [], entireDown: 0, change: null, noSession: false,
+    sent: [], prompts: [], uploads: 0, entireCalls: [], entireDown: 0, change: null, noSession: false, recordings: {},
     model: {
       icing: "Sorry I trusted the coupon",
       apology: "I wrote applyCoupon and assumed every code would be in the table. Someone typed one that wasn't, and checkout fell over. That was mine to check.",
@@ -160,6 +162,10 @@ export function world(over: Partial<World> = {}): World {
       }
       if (at.endsWith("/transcript")) return json({ status: "ready", checkpointId: "x", sessions: [{ sessionId: "s1", agent: "Claude Code", messages: SESSION }] });
       if (/\/changes\/\d+$/.test(at)) return w.change ? json(w.change) : json({ error: "no" }, 404);
+    }
+    if (url.hostname === "raw.githubusercontent.com") {
+      const said = w.recordings[at.split("/").slice(4).join("/")];
+      return said === undefined ? new Response("404: Not Found", { status: 404 }) : new Response(said);
     }
     if (url.hostname === "generativelanguage.googleapis.com") {
       w.prompts.push(String(init?.body));

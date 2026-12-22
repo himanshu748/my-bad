@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { play } from "./daily";
 import { answerQuestion } from "./lib/apology";
 import { modelReady } from "./lib/gemini";
 import { type Reply, readReply } from "./lib/replies";
@@ -37,7 +38,7 @@ export const respond = internalMutation({
     const space = await photon.getSpace(ctx, { spaceId });
     // A group would let anyone in it forgive on someone else's behalf.
     if (space?.kind === "group") {
-      await say(ctx, spaceId, "I only apologise in private. Message me one to one.", turnId);
+      await say(ctx, spaceId, "I only do this one to one. Message me directly.", turnId);
       await done();
       return null;
     }
@@ -46,16 +47,22 @@ export const respond = internalMutation({
     if (chat) await ctx.db.patch(chat._id, { lastMessageAt: Date.now() });
 
     const reply: Reply = text ? readReply(text) : { kind: "help" };
+    const linked = Boolean(chat?.userId ?? chat?.visitorId);
+    // The question asked last is the one a bare "yes" answers.
+    const mineLast = chat?.currentIncidentId ? await latestApology(ctx, chat.currentIncidentId) : null;
+    const game = reply.kind === "start" && reply.code && !reply.code.startsWith("play-") ? null : await play(ctx, spaceId, text, reply, linked, mineLast?._creationTime ?? 0);
+    if (game) {
+      await say(ctx, spaceId, game, turnId);
+      await done();
+      return null;
+    }
     if (reply.kind === "start") {
       await say(ctx, spaceId, await start(ctx, spaceId, space?.platform ?? "unknown", reply.code), turnId);
       await done();
       return null;
     }
-    if (!chat || (!chat.userId && !chat.visitorId)) {
-      await say(ctx, spaceId, `I don't know who you are yet. Open ${siteUrl()} and press Connect a chat.`, turnId);
-      await done();
-      return null;
-    }
+    // Without a link the game has answered already.
+    if (!chat) { await done(); return null; }
     chat = (await ctx.db.get(chat._id))!;
     const answer = await handle(ctx, chat, reply);
     if (answer === "ask") {
@@ -72,7 +79,7 @@ export const respond = internalMutation({
 
 async function start(ctx: MutationCtx, spaceId: string, platform: string, code?: string): Promise<string> {
   const chat = await ctx.db.query("chats").withIndex("by_space", (q) => q.eq("spaceId", spaceId)).unique();
-  if (!code) return chat?.userId || chat?.visitorId ? HELP : `${HELP}\n\nTo begin, open ${siteUrl()} and press Connect a chat.`;
+  if (!code) return HELP;
 
   const upsert = async (who: { userId?: Doc<"chats">["userId"]; visitorId?: string }) => {
     // One chat has one owner. Linking again moves it.

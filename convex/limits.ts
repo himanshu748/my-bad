@@ -16,5 +16,8 @@ export const limits = new RateLimiter(components.rateLimiter, {
   /** The public demo, per visitor and for everyone together. */
   demoBreak: { kind: "token bucket", rate: 4, period: HOUR, capacity: 2 },
   demoBreakAll: { kind: "fixed window", rate: 120, period: DAY },
+  /** Forgive or not. Nobody signs in, so a person and a page are both capped. */
+  judge: { kind: "token bucket", rate: 40, period: MINUTE, capacity: 40 },
+  judgeAll: { kind: "token bucket", rate: 1200, period: MINUTE, capacity: 1200 },
   vote: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 60 },
 });

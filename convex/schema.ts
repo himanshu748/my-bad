@@ -198,6 +198,49 @@ export default defineSchema({
     forgive: v.boolean(),
   }).index("by_incident_voter", ["incidentId", "voterId"]),
 
+  /** Forgive or not: one answer per person per mistake (shared/mistakes.ts). */
+  verdicts: defineTable({
+    mistakeId: v.string(),
+    voterId: v.string(),
+    forgive: v.boolean(),
+  }).index("by_voter", ["voterId", "mistakeId"]),
+
+  /** What everyone said, added up. Only `judge` in game.ts writes here. */
+  tallies: defineTable({
+    mistakeId: v.string(),
+    forgave: v.number(),
+    refused: v.number(),
+  }).index("by_mistake", ["mistakeId"]),
+
+  /** What the server found when it opened a recording. No proof, no card. */
+  proofs: defineTable({
+    mistakeId: v.string(),
+    /** Changes when the card's quotes or its recording do. */
+    fingerprint: v.string(),
+    ok: v.boolean(),
+    checkedAt: v.number(),
+    agent: v.optional(v.string()),
+    model: v.optional(v.string()),
+    /** The quotes as found, with the moment each was said. */
+    found: v.array(v.object({ quote: v.string(), at: v.optional(v.string()) })),
+    problem: v.optional(v.string()),
+  }).index("by_mistake", ["mistakeId"]),
+
+  /** Chats that play by text. */
+  players: defineTable({
+    spaceId: v.string(),
+    voterId: v.string(),
+    /** The mistake waiting for an answer, and when it was sent. */
+    asking: v.optional(v.string()),
+    askedAt: v.number(),
+    /** When the next daily one goes out. Missing if they didn't ask for it. */
+    nextAt: v.optional(v.number()),
+    /** Days in a row without an answer. */
+    missed: v.optional(v.number()),
+  })
+    .index("by_space", ["spaceId"])
+    .index("by_next", ["nextAt"]),
+
   /** What optional paid video has cost, per UTC day. */
   spend: defineTable({ day: v.string(), cents: v.number() }).index("by_day", ["day"]),
 });

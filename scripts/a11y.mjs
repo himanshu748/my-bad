@@ -4,7 +4,9 @@ import { openBrowser } from "./browser.mjs";
 
 const base = process.env.BASE ?? "http://localhost:5173";
 const axe = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
-const pages = ["/", "/nope", "/preview/shelf", "/preview/empty", "/preview/new", "/preview/setup", "/preview/public?s=probation", "/preview/demo", ...["investigating", "apologized", "in_review", "probation", "awaiting", "forgiven", "muted"].map((s) => `/preview/incident?s=${s}`), "/preview/incident?practice"];
+const every = ["/", "/all", "/m/air-canada", "/preview/game/yes", "/preview/game/no", "/preview/game/end", "/preview/game/all", "/makers", "/nope", "/preview/shelf", "/preview/empty", "/preview/new", "/preview/setup", "/preview/public?s=probation", "/preview/demo", ...["investigating", "apologized", "in_review", "probation", "awaiting", "forgiven", "muted"].map((s) => `/preview/incident?s=${s}`), "/preview/incident?practice"];
+const [part, parts] = (process.env.PART ?? "0/1").split("/").map(Number);
+const pages = every.filter((_, i) => i % parts === part);
 const browser = await openBrowser();
 let bad = 0;
 await Promise.all([{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 640 }].map(async (viewport) => {

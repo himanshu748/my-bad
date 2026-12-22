@@ -2,7 +2,7 @@
 
 - **Project:** My Bad
 - **Event:** Build Break
-- **What it does:** When code an AI wrote crashes in production, it finds the session that wrote it and texts you an apology that quotes it. You forgive it once the fix is out and the crash stays gone.
+- **What it does:** Shows you real mistakes made by AI, one at a time. You forgive it or you don't, then you see what everyone else said. Half come from public recordings of AIs at work, and the server finds the quote in the recording before a card is shown.
 - **Live app:** https://fearless-vole-729.convex.site
 - **Repo:** https://github.com/himanshu748/my-bad
 - **Frontend:** React 19, Vite, Tailwind CSS 4, WebGL
@@ -13,13 +13,13 @@
 - **Auth:** Convex Auth
 - **AI models:** gemini-flash-latest, gemini-flash-lite-latest as backup
 - **Started:** 2026-12-22
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-23
 
 ## Partner evidence
 
 - **Sentry:** `convex/sentry.ts` checks the signature and turns an issue alert into an incident. Resolving or reopening the issue in Sentry starts or ends probation. `src/lib/sentry.ts` and `convex/lib/report.ts` send My Bad's own errors. Not tested live yet.
-- **Entire:** `convex/lib/entire.ts` reads commits, checkpoints, transcripts and Changes with a service account. `convex/lib/github.ts` reads the checkpoints Entire keeps in public repositories. CI runs this against a real public checkpoint from Entire's own repository on every push. The REST client is not tested live yet.
-- **Photon:** `convex/photon.ts` and `convex/chat.ts` hold the Telegram conversation through the Photon component. `convex/cake.ts` sends the picture. Not tested live yet.
+- **Entire:** `convex/proof.ts` opens 14 sessions in Entire's public checkpoint store and looks for each quote. No match, no card. `convex/lib/entire.ts` reads commits, checkpoints, transcripts and Changes with a service account. `convex/lib/github.ts` reads the checkpoints Entire keeps in public repositories. CI runs this against a real public checkpoint from Entire's own repository on every push. The REST client is not tested live yet.
+- **Photon:** `convex/daily.ts` plays the game by text, one mistake a day. `convex/photon.ts` and `convex/chat.ts` hold the Telegram conversation through the Photon component. `convex/cake.ts` sends the picture. Not tested live yet.
 - **Hedra:** `convex/video.ts` makes a video of the apology on request, under a daily spending cap. Not tested live yet.
 
 ## Log
@@ -66,3 +66,12 @@
 - Every deploy now ends with one real apology on the live backend, from a public Entire session, and then removes it. The first one took 32 seconds: Gemini wrote it, both quotes were found in the session and the commit that added the line was named.
 - CI walks a new person through a real browser: sign up, add a repository, get a practice apology, accept it, sign out and in, delete the account.
 - Still to be tested live: a Telegram chat, Sentry's own webhook and Entire's REST API.
+
+### 2026-12-23 - `forgive-or-not` branch
+
+- Looked at the live site as a stranger. You needed your own app, a Sentry account and a recorded session before anything happened. Nobody would get that far, so the front page is now a game that takes one tap.
+- Read through thousands of public Entire recordings for moments when an AI admits a mistake. Kept 14 that make sense to someone who doesn't code, and added 13 from the news with a link to each source.
+- The server opens each recording and looks for the quotes before a card is shown. A check on every push does the same against the real store.
+- Votes are live Convex counts that start at zero. You only see them after you've answered.
+- The Telegram bot plays too: say hello and it sends a mistake. It stops by itself after three days without an answer.
+- The old version moved to `/makers`.

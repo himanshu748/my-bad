@@ -35,7 +35,7 @@ export function whyText(apology: Doc<"apologies">): string {
 export const HELP = [
   "I'm the AI that broke your app. When it crashes, I find the session where I wrote that code and text you an apology.",
   "You can reply:",
-  "- accept, or not good enough and why\n- why, for the cause and the receipts\n- fixed, or fix 12 for change 12 on Entire\n- list, to see what's open\n- mute, to stop hearing about one\n- stop, to unlink this chat",
+  "- accept, or not good enough and why\n- why, for the cause and the receipts\n- fixed, or fix 12 for change 12 on Entire\n- list, to see what's open\n- mute, to stop hearing about one\n- play, to judge a real AI mistake\n- stop, to unlink this chat",
   "Or ask me anything about the session.",
 ].join("\n\n");
 

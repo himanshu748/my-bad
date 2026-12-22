@@ -5,12 +5,14 @@ import { Recording } from "../pages/DemoPage";
 import { DemoView } from "../views/DemoView";
 import { Frame } from "../views/Frame";
 import { AccountView } from "../views/AccountView";
-import { ToastHost } from "../views/bits";
+import { Nav, ToastHost } from "../views/bits";
 import { IncidentView } from "../views/IncidentView";
 import { PublicView } from "../views/PublicView";
 import { SetupView } from "../views/SetupView";
 import { ShareView } from "../views/ShareView";
 import { ShelfView } from "../views/ShelfView";
+import { MISTAKES } from "../../shared/mistakes";
+import { About, AllView, CardView, FinishView } from "../views/GameView";
 import type { AppRow, IncidentData, Shelf } from "../views/types";
 
 /** Development only: every screen with made-up data, for design work. */
@@ -71,7 +73,28 @@ export default function Preview() {
     public: <main className="mx-auto max-w-[84rem] px-5 py-12 md:px-8"><PublicView onVote={() => {}} data={{ icing: "Sorry I trusted the coupon", body: data.apologies[0]?.body ?? "", cause: "", receipts: data.apologies[0]?.receipts ?? [], round: 1, agent: "Claude Code", model: "example-model", at: now, where: "checkout.js:23", errorType: "TypeError", crashes: 14, relapses: 0, status, gel: "red", seed: "x", probationStartedAt: undefined, probationEndsAt: undefined, votesYes: 31, votesNo: 9, myVote: null }} /></main>,
     demo: <main className="mx-auto max-w-[84rem] px-5 py-8 md:px-8"><DemoView live bot="ExampleBot" visitorId="x" linked={false} stage="idle" problem={null} shopError={null} onBreak={() => {}} onAnswer={wait} recorded={<Recording />} /></main>,
   };
+  if (page.startsWith("game")) return <GamePreview kind={page.split("/")[1] ?? "ask"} />;
   if (page === "new") return <ToastHost><Frame><SetupView apps={[]} chats={{ chats: [], bot: "ExampleBot" }} act={NO_ACT} /></Frame></ToastHost>;
   if (screens[page]) return <ToastHost>{screens[page]}</ToastHost>;
   return <main className="p-8"><ul>{Object.keys(screens).map((k) => <li key={k}><a className="underline" href={`/preview/${k}`}>{k}</a></li>)}</ul></main>;
+}
+
+/** The game with made-up votes, so every state can be looked at. Never built into the site. */
+function GamePreview({ kind }: { kind: string }) {
+  const { search } = useLocation();
+  const card = MISTAKES.find((m) => m.id === new URLSearchParams(search).get("id")) ?? MISTAKES[1]!;
+  const tallies = Object.fromEntries(MISTAKES.map((m, i) => [m.id, { forgave: 40 + i * 7, refused: 90 - i * 3 }]));
+  const mine = Object.fromEntries(MISTAKES.slice(0, kind === "all" ? 7 : 27).map((m, i) => [m.id, i % 3 !== 0]));
+  const verdict = kind === "yes" ? true : kind === "no" ? false : undefined;
+  return (
+    <ToastHost>
+      <Nav><span className="tab px-1 text-soft">2 of 27</span><a href="/all" className="rounded-[7px] px-3 py-2.5">See all</a></Nav>
+      <main id="main" className="mx-auto max-w-[84rem] px-5 pb-2 md:px-8 lg:pt-4">
+        {kind === "all" ? <AllView cards={MISTAKES} mine={mine} tallies={tallies} />
+          : kind === "end" ? <FinishView cards={MISTAKES} mine={mine} tallies={tallies} telegram="https://t.me/ExampleBot" onAgain={() => {}} />
+            : <CardView card={card} proof={{ id: card.id, checkedAt: now, agent: "Claude Code", model: "example-model", said: card.said.map(() => "2026-03-30T10:17:14Z") }} verdict={verdict} tally={verdict === undefined ? null : tallies[card.id]!} first={false} last={false} onJudge={async () => "ok" as const} onNext={() => {}} />}
+      </main>
+      <About telegram="https://t.me/ExampleBot" />
+    </ToastHost>
+  );
 }

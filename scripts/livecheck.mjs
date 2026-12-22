@@ -1,5 +1,6 @@
 /**
- * Asks a deployed backend for one real apology, then removes it again.
+ * Has a deployed backend open every recording the game quotes, then asks it for
+ * one real apology and removes that again.
  *
  *   node scripts/livecheck.mjs            (uses CONVEX_DEPLOY_KEY)
  *
@@ -11,6 +12,20 @@ import { execFileSync } from "node:child_process";
 
 const run = (fn, args = {}) => JSON.parse(execFileSync("npx", ["convex", "run", fn, JSON.stringify(args)], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }) || "null");
 const warn = (what) => console.log(process.env.GITHUB_ACTIONS ? `::warning::${what}` : `warn ${what}`);
+
+const since = run("proof:start");
+let p;
+for (let i = 0; i < 30; i++) {
+  await new Promise((r) => setTimeout(r, 2000));
+  p = run("proof:report", { since });
+  if (p.checked >= p.all) break;
+}
+if (p.ok === p.all) console.log(`ok   ${p.ok} of ${p.all} recordings say what the cards say`);
+else {
+  // The game still works: those cards are left out.
+  warn(`${p.ok} of ${p.all} recordings were found to say what the cards say. ${p.problems.join("; ")}`);
+  if (p.ok === 0) process.exitCode = 1;
+}
 
 const incidentId = run("livecheck:start");
 let a = null;
