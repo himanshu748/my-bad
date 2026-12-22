@@ -62,3 +62,5 @@ jobs:
         run: |
           echo "$SITE_URL"
           curl -fsS "$SITE_URL/health"
+      - name: One real apology on the live backend
+        run: node scripts/livecheck.mjs

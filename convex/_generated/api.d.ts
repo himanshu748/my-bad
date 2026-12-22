@@ -38,6 +38,7 @@ import type * as lib_sentryPayload from "../lib/sentryPayload.js";
 import type * as lib_states from "../lib/states.js";
 import type * as lib_words from "../lib/words.js";
 import type * as limits from "../limits.js";
+import type * as livecheck from "../livecheck.js";
 import type * as maintenance from "../maintenance.js";
 import type * as model from "../model.js";
 import type * as photon from "../photon.js";
@@ -84,6 +85,7 @@ declare const fullApi: ApiFromModules<{
 "lib/states": typeof lib_states,
 "lib/words": typeof lib_words,
 "limits": typeof limits,
+"livecheck": typeof livecheck,
 "maintenance": typeof maintenance,
 "model": typeof model,
 "photon": typeof photon,
