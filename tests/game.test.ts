@@ -135,6 +135,13 @@ describe("by text", () => {
     expect(rows.map((x) => [x.mistakeId, x.forgave, x.refused])).toEqual([["glue-pizza", 1, 0], ["air-canada", 0, 1]]);
   });
 
+  it("repeats the open question to someone who says hello again", async () => {
+    await text(`/start play-${ANA}`);
+    for (const hello of ["Hey", "/start", "help"]) expect(await text(hello)).toContain("It told people to put glue on pizza");
+    expect(await text("hmm")).toContain("Reply yes if you forgive it");
+    expect(await text("yes")).toContain("Forgiven.");
+  });
+
   it("knows the person from the website and doesn't ask twice", async () => {
     await t.mutation(api.game.judge, { voterId: ANA, mistakeId: "glue-pizza", forgive: true });
     const r = await text(`/start play-${ANA}`);

@@ -89,3 +89,10 @@
 - The entry above first said that Gemini wrote an apology in that deploy's check. It didn't. GitHub's hourly limit on anonymous reads was used up, so the check got the plain fallback wording. The deploy before it did get one from Gemini, with both quotes found in the session.
 - The game isn't affected. It reads the recordings as plain files at one fixed commit and keeps what it found.
 - For the version at `/makers`, the message no longer blames your settings when GitHub is the one that's busy.
+
+### 2026-12-23 - the silent bot
+
+- First real Telegram chat, and the bot said nothing. Messages arrived and the game wrote its answers, but Photon refused every reply with a 401: the API key saved for the deploy isn't one it accepts. The status page only knew that a key was there.
+- The deploy now asks Photon about the key first and stops if it's refused.
+- Saying hello while a question is open now repeats the question, in case the first one never arrived.
+- Still to be tested live: a reply in Telegram, Sentry's own webhook and Entire's REST API.

@@ -89,6 +89,9 @@ export async function play(ctx: MutationCtx, spaceId: string, text: string, repl
   if (reply.kind === "unlink") {
     return "Stopped. I won't write again unless you do.";
   }
+  // A hello while a question is open gets the question again: it may never have arrived.
+  const open = p?.asking && (reply.kind === "help" || reply.kind === "start") ? byId.get(p.asking) : undefined;
+  if (open) return cardText(open);
   return p?.asking ? "Reply yes if you forgive it or no if you don't. Reply next to skip it." : "Reply next for a real AI mistake, daily to get one a day, or stop to end it.";
 }
 

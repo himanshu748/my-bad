@@ -21,6 +21,11 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run typecheck && npm run lint && npm test
+      - name: Photon takes the key
+        env:
+          PHOTON_PROJECT_ID: ${{ secrets.PHOTON_PROJECT_ID }}
+          PHOTON_API_KEY: ${{ secrets.PHOTON_API_KEY }}
+        run: node scripts/photoncheck.mjs
       - name: Copy settings to Convex
         env:
           PHOTON_PROJECT_ID: ${{ secrets.PHOTON_PROJECT_ID }}
