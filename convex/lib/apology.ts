@@ -33,6 +33,8 @@ export interface WriteInput {
   addedTheLine: boolean;
   /** A rehearsal: nothing crashed, and the text must say so. */
   practice?: boolean;
+  /** The code history never answered, which is not the same as not being there. */
+  unreachable?: boolean;
 }
 
 const SYSTEM = `You are an AI coding agent. Code you wrote in an earlier session crashed in production, and you are apologising by text message to the person who runs the app.
@@ -87,7 +89,7 @@ export function plainApology(input: WriteInput): Written {
     ? `I wrote ${where} in a ${session.agent} session${commit?.at ? ` on ${commit.at.slice(0, 10)}` : ""}, and it just crashed with ${crash.errorType}: ${crash.errorValue}.`
     : commit
       ? `${where} crashed with ${crash.errorType}: ${crash.errorValue}. The last change there is "${commit.subject}", and I found no AI session behind it, so this one may not be mine.`
-      : `${where} crashed with ${crash.errorType}: ${crash.errorValue}. I couldn't find that file's history, so I can't tell you who wrote it.`;
+      : `${where} crashed with ${crash.errorType}: ${crash.errorValue}. ${input.unreachable ? "Your code history didn't open" : "I couldn't find that file's history"}, so I can't tell you who wrote it.`;
   return {
     basis,
     writer: "template",
@@ -100,7 +102,7 @@ export function plainApology(input: WriteInput): Written {
   };
 }
 
-function practiceApology({ crash, session, commit }: WriteInput): Written {
+function practiceApology({ crash, session, commit, unreachable }: WriteInput): Written {
   const where = place(crash);
   return {
     basis: session ? "session" : commit ? "commit" : "none",
@@ -110,7 +112,9 @@ function practiceApology({ crash, session, commit }: WriteInput): Written {
       ? `This is a practice run, so nothing is broken. I found the ${session.agent} session where I last wrote ${where}. If it ever crashes, this is where you'll hear from me.`
       : commit
         ? `This is a practice run, so nothing is broken. I can read ${where}, but its latest changes have no recorded AI session. Turn Entire on before your AI writes the next one.`
-        : `This is a practice run, so nothing is broken. I couldn't find ${where} in the repository, so check the path, the branch and the source folder.`,
+        : unreachable
+          ? "This is a practice run, so nothing is broken. I couldn't open your code history just now. That isn't something you set up wrong, so try again later."
+          : `This is a practice run, so nothing is broken. I couldn't find ${where} in the repository, so check the path, the branch and the source folder.`,
     cause: "Nothing broke.",
     plan: "Nothing to fix.",
     receipts: [],

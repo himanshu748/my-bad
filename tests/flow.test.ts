@@ -187,7 +187,22 @@ describe("when things go wrong", () => {
     const apology = (await t.run((ctx) => ctx.db.query("apologies").first()))!;
     expect(apology).toMatchObject({ basis: "none", receipts: [], writer: "template" });
     expect(apology.note).toContain("five times");
-    expect(texts(w).at(-1)).toContain("I can't tell you who wrote it");
+    expect(texts(w).at(-1)).toContain("Your code history didn't open, so I can't tell you who wrote it");
+  });
+
+  it("says GitHub's hourly limit is used up instead of blaming the settings", async () => {
+    const t = backend();
+    world();
+    const { hookKey } = await linked(t);
+    await sentrySends(t, hookKey, crashPayload());
+    const incident = (await t.run((ctx) => ctx.db.query("incidents").first()))!;
+    await t.run((ctx) => ctx.db.patch(incident._id, { practice: true }));
+    const context = { incidentId: incident._id, round: 1 };
+    await t.mutation(internal.investigate.finished, { workId: "w" as never, context, result: { kind: "failed", error: "Uncaught Error: GitHub is rate limiting us (403)" } });
+    const apology = (await t.run((ctx) => ctx.db.query("apologies").first()))!;
+    expect(apology.note).toContain("so many times an hour");
+    expect(apology.body).toContain("isn't something you set up wrong");
+    expect(apology.body).not.toContain("check the path");
   });
 
   it("says when no AI session wrote the line", async () => {

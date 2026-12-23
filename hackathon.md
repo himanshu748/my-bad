@@ -79,7 +79,13 @@
 
 ### 2026-12-23 - `ab918a2`
 
-- The game is live. The deploy ended by checking the live backend: 14 of 14 recordings hold the quotes on the cards, and Gemini wrote one real apology that was then removed.
+- The game is live. The deploy ended by checking the live backend: 14 of 14 recordings hold the quotes on the cards.
 - Played it as a visitor at phone width: one tap votes, the count shows, a news source and a recording open, and shared links land on the right mistake.
 - Took the test votes back afterwards and checked that the count had returned to zero, so every vote on the site is a visitor's.
 - Still to be tested live: a Telegram chat, Sentry's own webhook and Entire's REST API.
+
+### 2026-12-23 - correction
+
+- The entry above first said that Gemini wrote an apology in that deploy's check. It didn't. GitHub's hourly limit on anonymous reads was used up, so the check got the plain fallback wording. The deploy before it did get one from Gemini, with both quotes found in the session.
+- The game isn't affected. It reads the recordings as plain files at one fixed commit and keeps what it found.
+- For the version at `/makers`, the message no longer blames your settings when GitHub is the one that's busy.

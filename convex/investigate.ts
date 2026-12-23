@@ -170,8 +170,10 @@ export const finished = internalMutation({
       ...context,
       evidence: [],
       apology: {
-        ...plainApology({ crash: incident, round: context.round, relapse: incident.relapses > 0, evidence: [], addedTheLine: false, ...(incident.practice ? { practice: true } : {}) }),
-        note: "I tried five times and couldn't reach your code history. Reply not good enough and I'll look again.",
+        ...plainApology({ crash: incident, round: context.round, relapse: incident.relapses > 0, evidence: [], addedTheLine: false, unreachable: true, ...(incident.practice ? { practice: true } : {}) }),
+        note: /rate limiting/.test(error)
+          ? "GitHub only lets me look things up so many times an hour, and I've used them up. Reply not good enough in an hour and I'll look again."
+          : "I tried five times and couldn't reach your code history. Reply not good enough and I'll look again.",
       },
     });
     return null;
